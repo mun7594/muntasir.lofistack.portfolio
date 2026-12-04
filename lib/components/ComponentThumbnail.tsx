@@ -310,6 +310,25 @@ export default function ComponentThumbnail({ slug }: { slug: string }) {
         </div>
       );
 
+    case "drag-cursor":
+      return (
+        <div className="relative w-full h-full bg-gray-50 overflow-hidden flex items-center">
+          <div className="flex gap-2 pl-5 -mr-10">
+            <div className="flex-shrink-0 w-16 h-24 rounded-lg bg-gradient-to-br from-orange-400 to-pink-500 shadow" />
+            <div className="flex-shrink-0 w-16 h-24 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-400 shadow" />
+            <div className="flex-shrink-0 w-16 h-24 rounded-lg bg-gradient-to-br from-purple-500 to-emerald-400 shadow" />
+            <div className="flex-shrink-0 w-16 h-24 rounded-lg bg-gradient-to-br from-gray-700 to-gray-900 shadow" />
+          </div>
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-6 w-14 h-14 bg-gray-900/90 rounded-full flex items-center justify-center gap-0.5 shadow-xl">
+            <span className="text-white text-[8px]">‹</span>
+            <span className="text-white text-[8px] font-bold tracking-widest">
+              DRAG
+            </span>
+            <span className="text-white text-[8px]">›</span>
+          </div>
+        </div>
+      );
+
     default:
       return (
         <div className="w-full h-full flex items-center justify-center bg-gray-100">

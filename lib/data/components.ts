@@ -3783,6 +3783,277 @@ TypeScript, Tailwind CSS, zero dependencies.`,
       "TypeScript support, zero dependencies",
     ],
   },
+  {
+    id: "23",
+    slug: "drag-cursor",
+    name: "Drag Cursor",
+    type: "interaction",
+    description: "Contextual ‹ DRAG › cursor badge over a grab-and-pull scrollable gallery",
+    longDescription:
+      "A contextual cursor paired with a real drag-to-scroll gallery: hovering the gallery replaces the native cursor with a round ‹ DRAG › badge that follows the mouse, and grabbing scrolls the track with your hand movement while the badge scales up and tilts for tactile feedback. Dragging uses Pointer Events with setPointerCapture for buttery tracking; touch devices skip the custom logic entirely and swipe natively (touch-action: pan-x), and keyboard users scroll with arrow keys. Cursor movement and drag math run through refs — zero React re-renders on the hot path.",
+    thumbnail: "",
+    createdDate: "2026-11-13",
+    week: 8,
+    componentNumber: 18,
+    category: "Interaction",
+    tags: ["Interactive", "Custom Cursor", "Drag", "Carousel", "Gallery", "Micro-interaction"],
+    dependencies: "React 18+",
+    techStack: ["React", "TypeScript", "Tailwind CSS", "Pointer Events"],
+    files: [
+      {
+        name: "DragCursor.tsx",
+        language: "typescript",
+        content: `"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+export interface DragItem {
+  title: string;
+  gradient?: string; // Tailwind gradient classes
+  image?: string; // optional image URL (overrides gradient)
+}
+
+interface DragCursorProps {
+  items: DragItem[];
+  label?: string; // text inside the cursor badge
+  className?: string;
+}
+
+export function DragCursor({
+  items,
+  label = "DRAG",
+  className = "",
+}: DragCursorProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef({ active: false, startX: 0, startScroll: 0 });
+  // Cursor badge only on precise-pointer devices; touch scrolls natively
+  const [fine, setFine] = useState(false);
+
+  useEffect(() => {
+    setFine(window.matchMedia("(pointer: fine)").matches);
+  }, []);
+
+  const moveCursor = (clientX: number, clientY: number) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    const cursor = cursorRef.current;
+    if (!rect || !cursor) return;
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const dragging = dragRef.current.active;
+    cursor.style.opacity = "1";
+    cursor.style.transform = \`translate(\${x}px, \${y}px) translate(-50%, -50%) scale(\${
+      dragging ? 1.2 : 1
+    }) rotate(\${dragging ? -8 : 0}deg)\`;
+  };
+
+  const hideCursor = () => {
+    if (cursorRef.current) cursorRef.current.style.opacity = "0";
+  };
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return; // touch uses native swipe
+    const track = trackRef.current;
+    if (!track) return;
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startScroll: track.scrollLeft,
+    };
+    track.setPointerCapture(e.pointerId);
+    moveCursor(e.clientX, e.clientY);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    moveCursor(e.clientX, e.clientY);
+    if (!dragRef.current.active) return;
+    const track = trackRef.current;
+    if (!track) return;
+    track.scrollLeft =
+      dragRef.current.startScroll - (e.clientX - dragRef.current.startX);
+  };
+
+  const endDrag = (e: React.PointerEvent) => {
+    if (!dragRef.current.active) return;
+    dragRef.current.active = false;
+    trackRef.current?.releasePointerCapture(e.pointerId);
+    moveCursor(e.clientX, e.clientY);
+  };
+
+  // Keyboard users scroll the gallery with arrow keys
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    const track = trackRef.current;
+    if (!track) return;
+    if (e.key === "ArrowRight") {
+      track.scrollBy({ left: 240, behavior: "smooth" });
+      e.preventDefault();
+    } else if (e.key === "ArrowLeft") {
+      track.scrollBy({ left: -240, behavior: "smooth" });
+      e.preventDefault();
+    }
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      className={\`relative \${fine ? "cursor-none [&_*]:cursor-none" : ""} \${className}\`}
+      onMouseLeave={hideCursor}
+    >
+      <style>{\`
+        .drag-cursor-track::-webkit-scrollbar { display: none; }
+      \`}</style>
+
+      {/* Draggable track */}
+      <div
+        ref={trackRef}
+        className="drag-cursor-track flex gap-5 overflow-x-auto select-none outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-gray-900 rounded-2xl pb-2"
+        style={{ scrollbarWidth: "none", touchAction: "pan-x" }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onKeyDown={handleKeyDown}
+        tabIndex={0}
+        role="region"
+        aria-label="Draggable gallery — drag with the mouse or use arrow keys to scroll"
+      >
+        {items.map((item, i) => (
+          <div
+            key={i}
+            className={\`relative flex-shrink-0 w-56 h-72 rounded-2xl overflow-hidden shadow-md flex items-end p-5 \${
+              item.image
+                ? "bg-gray-900"
+                : \`bg-gradient-to-br \${item.gradient ?? "from-gray-700 to-gray-900"}\`
+            }\`}
+          >
+            {item.image && (
+              <img
+                src={item.image}
+                alt=""
+                draggable={false}
+                className="absolute inset-0 w-full h-full object-cover opacity-85"
+              />
+            )}
+            <span className="absolute top-4 left-5 text-4xl font-black text-white/25">
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            <p className="relative text-white font-bold">{item.title}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* The contextual DRAG cursor badge */}
+      {fine && (
+        <div
+          ref={cursorRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-0 z-40 w-16 h-16 rounded-full bg-gray-900/90 backdrop-blur-sm text-white flex items-center justify-center gap-1 opacity-0 shadow-xl"
+          style={{
+            transition:
+              "transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease",
+          }}
+        >
+          <span className="text-[10px]">‹</span>
+          <span className="text-[10px] font-bold tracking-widest">{label}</span>
+          <span className="text-[10px]">›</span>
+        </div>
+      )}
+    </div>
+  );
+}`,
+      },
+      {
+        name: "index.ts",
+        language: "typescript",
+        content: `export { DragCursor } from './DragCursor'`,
+      },
+    ],
+    prompt: `Create a drag cursor component in React — the cursor changes into a
+"DRAG" label when hovering a draggable gallery, which actually drags:
+
+Core Effect:
+- A horizontal card gallery that scrolls by grabbing and pulling with the
+  mouse (drag-to-scroll)
+- Over the gallery, the native cursor is hidden and replaced by a round
+  dark badge reading "‹ DRAG ›" that follows the mouse with a short
+  smooth transition
+- While actively dragging, the badge scales up (1.2x) and tilts (-8°) for
+  tactile feedback; it returns to normal on release
+- The badge fades out when the mouse leaves the gallery area
+
+Drag-to-Scroll Mechanics (Pointer Events):
+- onPointerDown (mouse only): record startX and the track's scrollLeft,
+  call setPointerCapture so moves keep tracking even outside the track
+- onPointerMove: scrollLeft = startScroll - (clientX - startX)
+- onPointerUp/Cancel: release capture, reset badge
+- Drag state, positions and badge transforms all live in refs with direct
+  style writes — ZERO React re-renders on the hot path
+- select-none on the track and draggable={false} on images so the drag
+  never starts a native image/text drag
+
+Device Handling:
+- The custom badge only renders when matchMedia("(pointer: fine)") matches
+- Touch devices skip the custom drag logic entirely (pointerType check) —
+  the track is overflow-x-auto with touch-action: pan-x, so native swipe
+  scrolling just works
+- Scrollbar hidden via scrollbar-width: none + ::-webkit-scrollbar
+
+Accessibility:
+- The track is focusable (tabIndex=0) with role="region" and a descriptive
+  aria-label; Arrow Left/Right scroll it smoothly by 240px (full keyboard
+  parity with dragging)
+- Visible focus-visible ring on the track
+- The badge is aria-hidden and pointer-events-none — purely decorative
+- Card images are decorative (empty alt); titles are real DOM text
+
+Component API:
+- items (required): { title, gradient?, image? }[] — gradient Tailwind
+  classes or a cover image per card
+- label (default "DRAG"): badge text
+- className: wrapper styling
+
+TypeScript, Tailwind CSS, zero dependencies.`,
+    codeLink: "https://github.com/mun7594/muntasir.lofistack.portfolio",
+    liveLink: "https://muntasir-lofistack-portfolio.vercel.app/components/drag-cursor",
+    accessibility:
+      "Keyboard parity: the track is focusable with role='region', a descriptive aria-label, a visible focus ring, and Arrow Left/Right scroll it smoothly — everything dragging offers. The cursor badge is aria-hidden and pointer-events-none so it never blocks interaction or appears to screen readers. Touch devices get native swipe scrolling with the system cursor untouched.",
+    relatedProps: [
+      {
+        name: "items",
+        type: "{ title: string; gradient?: string; image?: string }[]",
+        default: "required",
+        description: "Cards in the draggable gallery",
+      },
+      {
+        name: "label",
+        type: "string",
+        default: '"DRAG"',
+        description: "Text displayed inside the cursor badge",
+      },
+      {
+        name: "className",
+        type: "string",
+        default: '""',
+        description: "Extra Tailwind classes for the wrapper",
+      },
+    ],
+    features: [
+      "Cursor becomes a ‹ DRAG › badge over the gallery",
+      "Real grab-and-pull scrolling via Pointer Events",
+      "Badge scales up and tilts while dragging",
+      "setPointerCapture keeps drags smooth beyond the track",
+      "Zero React re-renders on the hot path (ref-driven)",
+      "Native swipe on touch devices (touch-action: pan-x)",
+      "Arrow-key scrolling for keyboard users",
+      "Hidden scrollbars on all browsers",
+      "Images never trigger native drag (draggable=false)",
+      "Customizable badge label",
+      "Gradient or image cards via data props",
+      "TypeScript support, zero dependencies",
+    ],
+  },
 ];
 
 // Helper to get latest components (for homepage)
