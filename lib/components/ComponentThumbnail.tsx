@@ -329,6 +329,21 @@ export default function ComponentThumbnail({ slug }: { slug: string }) {
         </div>
       );
 
+    case "elastic-follow-cursor":
+      return (
+        <div className="relative w-full h-full bg-gray-50 overflow-hidden flex items-center justify-center">
+          <span className="text-2xl font-black text-gray-200 select-none">
+            WIGGLE
+          </span>
+          {/* stretched blob chasing the dot */}
+          <div className="absolute top-[42%] left-[30%] w-12 h-7 rounded-full bg-indigo-500/80 rotate-12" />
+          <div className="absolute top-[34%] left-[58%] w-1.5 h-1.5 rounded-full bg-gray-900" />
+          {/* motion trail hints */}
+          <div className="absolute top-[52%] left-[20%] w-5 h-3 rounded-full bg-indigo-400/30 rotate-12" />
+          <div className="absolute top-[58%] left-[12%] w-3 h-2 rounded-full bg-indigo-300/20 rotate-12" />
+        </div>
+      );
+
     default:
       return (
         <div className="w-full h-full flex items-center justify-center bg-gray-100">

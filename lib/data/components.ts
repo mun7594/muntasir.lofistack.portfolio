@@ -4054,6 +4054,281 @@ TypeScript, Tailwind CSS, zero dependencies.`,
       "TypeScript support, zero dependencies",
     ],
   },
+  {
+    id: "24",
+    slug: "elastic-follow-cursor",
+    name: "Elastic Follow Cursor",
+    type: "interaction",
+    description: "A blob cursor that chases the mouse with spring physics and liquid squash-and-stretch",
+    longDescription:
+      "A physics-driven cursor follower: a colored blob chases the real mouse position through a spring simulation — velocity accumulates toward the target with configurable stiffness, damping bleeds it off, and the blob overshoots and settles elastically. The liquid feel comes from velocity-based squash-and-stretch: the blob elongates along its direction of travel proportionally to speed (rotate to the motion angle, scale up on one axis, down on the other), exactly like animation-principle droplets. A tiny instant dot marks the true cursor position. The rAF loop starts on enter and stops on leave, all motion runs through refs (zero re-renders), and the effect disables itself on touch devices and for reduced-motion users.",
+    thumbnail: "",
+    createdDate: "2026-11-13",
+    week: 8,
+    componentNumber: 19,
+    category: "Interaction",
+    tags: ["Interactive", "Custom Cursor", "Spring Physics", "Motion", "Liquid", "Micro-interaction"],
+    dependencies: "React 18+",
+    techStack: ["React", "TypeScript", "Tailwind CSS", "requestAnimationFrame"],
+    files: [
+      {
+        name: "ElasticFollowCursor.tsx",
+        language: "typescript",
+        content: `"use client";
+
+import { useEffect, useRef, useState, ReactNode } from "react";
+
+interface ElasticFollowCursorProps {
+  children: ReactNode;
+  size?: number; // blob diameter in px
+  color?: string; // any CSS color for the blob
+  stiffness?: number; // spring pull toward the mouse (0–1)
+  damping?: number; // velocity retention per frame (0–1)
+  className?: string;
+}
+
+export function ElasticFollowCursor({
+  children,
+  size = 36,
+  color = "rgba(79, 70, 229, 0.85)", // indigo
+  stiffness = 0.12,
+  damping = 0.8,
+  className = "",
+}: ElasticFollowCursorProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const blobRef = useRef<HTMLDivElement>(null);
+  const dotRef = useRef<HTMLDivElement>(null);
+  const targetRef = useRef({ x: 0, y: 0 });
+  const posRef = useRef({ x: 0, y: 0 });
+  const velRef = useRef({ x: 0, y: 0 });
+  const rafRef = useRef(0);
+  const runningRef = useRef(false);
+  const [enabled, setEnabled] = useState(false);
+
+  useEffect(() => {
+    setEnabled(
+      window.matchMedia("(pointer: fine)").matches &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+    return () => cancelAnimationFrame(rafRef.current);
+  }, []);
+
+  // Spring physics: the blob is pulled toward the mouse, overshoots,
+  // and settles — velocity-based squash & stretch gives the liquid feel
+  const loop = () => {
+    const blob = blobRef.current;
+    if (!blob) return;
+
+    const pos = posRef.current;
+    const vel = velRef.current;
+    const target = targetRef.current;
+
+    vel.x += (target.x - pos.x) * stiffness;
+    vel.y += (target.y - pos.y) * stiffness;
+    vel.x *= damping;
+    vel.y *= damping;
+    pos.x += vel.x;
+    pos.y += vel.y;
+
+    const speed = Math.hypot(vel.x, vel.y);
+    const stretch = Math.min(speed * 0.014, 0.55);
+    const angle = (Math.atan2(vel.y, vel.x) * 180) / Math.PI;
+
+    blob.style.transform = \`translate(\${pos.x}px, \${pos.y}px) translate(-50%, -50%) rotate(\${angle}deg) scale(\${1 + stretch}, \${1 - stretch * 0.6})\`;
+
+    rafRef.current = requestAnimationFrame(loop);
+  };
+
+  const start = (x: number, y: number) => {
+    targetRef.current = { x, y };
+    posRef.current = { x, y }; // teleport so it never flies in from a corner
+    velRef.current = { x: 0, y: 0 };
+    if (blobRef.current) blobRef.current.style.opacity = "1";
+    if (dotRef.current) dotRef.current.style.opacity = "1";
+    if (!runningRef.current) {
+      runningRef.current = true;
+      rafRef.current = requestAnimationFrame(loop);
+    }
+  };
+
+  const localPos = (e: React.MouseEvent) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return { x: 0, y: 0 };
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  };
+
+  const handleMouseEnter = (e: React.MouseEvent) => {
+    const { x, y } = localPos(e);
+    start(x, y);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    const { x, y } = localPos(e);
+    targetRef.current = { x, y };
+    if (dotRef.current) {
+      dotRef.current.style.transform = \`translate(\${x}px, \${y}px) translate(-50%, -50%)\`;
+    }
+  };
+
+  const handleMouseLeave = () => {
+    runningRef.current = false;
+    cancelAnimationFrame(rafRef.current);
+    if (blobRef.current) blobRef.current.style.opacity = "0";
+    if (dotRef.current) dotRef.current.style.opacity = "0";
+  };
+
+  if (!enabled) {
+    // Touch devices / reduced motion: plain content, system cursor
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className={\`relative overflow-hidden cursor-none [&_*]:cursor-none \${className}\`}
+      onMouseEnter={handleMouseEnter}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+    >
+      {children}
+
+      {/* The elastic blob — chases the dot with spring physics */}
+      <div
+        ref={blobRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 z-40 rounded-full opacity-0"
+        style={{
+          width: size,
+          height: size,
+          backgroundColor: color,
+          transition: "opacity 0.2s ease",
+        }}
+      />
+
+      {/* The instant dot at the real mouse position */}
+      <div
+        ref={dotRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 z-40 w-1.5 h-1.5 rounded-full bg-gray-900 opacity-0"
+        style={{ transition: "opacity 0.2s ease" }}
+      />
+    </div>
+  );
+}`,
+      },
+      {
+        name: "index.ts",
+        language: "typescript",
+        content: `export { ElasticFollowCursor } from './ElasticFollowCursor'`,
+      },
+    ],
+    prompt: `Create an elastic follow cursor component in React — a blob that chases
+the real mouse with a delay, creating soft elastic / liquid movement:
+
+Core Effect:
+- A colored circular blob follows the mouse inside the wrapped area
+- It does NOT stick to the cursor: it accelerates toward it, overshoots,
+  and settles — true spring motion, not a CSS transition
+- At speed, the blob STRETCHES along its direction of travel and squashes
+  perpendicular to it (squash & stretch), like a liquid droplet
+- A tiny dark dot marks the exact mouse position so the lag reads clearly
+- Both fade out when the mouse leaves the area
+
+Spring Physics (requestAnimationFrame):
+- Per frame:
+  velocity += (target - position) * stiffness
+  velocity *= damping
+  position += velocity
+- stiffness (default 0.12) controls pull strength; damping (default 0.8)
+  controls how quickly oscillation dies — expose both as props so
+  presets like Soft (0.08/0.82), Bouncy (0.22/0.72) and Liquid (0.05/0.9)
+  feel completely different
+- Squash & stretch from velocity:
+  speed = hypot(vx, vy)
+  stretch = min(speed * 0.014, 0.55)
+  angle = atan2(vy, vx)
+  transform: translate(pos) rotate(angle) scale(1 + stretch, 1 - stretch*0.6)
+- The rAF loop starts on mouseenter and stops on mouseleave (no idle
+  work), is cleaned up on unmount, and the blob TELEPORTS to the entry
+  point so it never flies in from a corner
+- All positions/velocities live in refs with direct style writes —
+  ZERO React re-renders during motion
+
+Device & Accessibility Handling:
+- Enabled only with matchMedia("(pointer: fine)") AND NOT
+  prefers-reduced-motion — otherwise children render untouched
+- cursor-none on the area and descendants for immersion
+- Blob and dot are aria-hidden and pointer-events-none — purely
+  decorative, never block interaction or appear to assistive tech
+
+Component API:
+- children: the area content
+- size (default 36): blob diameter
+- color: any CSS color for the blob
+- stiffness, damping: spring tuning
+- className: area sizing/styling
+
+Demo should include preset buttons (Soft / Bouncy / Liquid) that remount
+the component with different spring constants and colors.
+
+TypeScript, Tailwind CSS, zero dependencies.`,
+    codeLink: "https://github.com/mun7594/muntasir.lofistack.portfolio",
+    liveLink: "https://muntasir-lofistack-portfolio.vercel.app/components/elastic-follow-cursor",
+    accessibility:
+      "The effect is purely decorative: blob and dot are aria-hidden and pointer-events-none, so they never intercept clicks or appear to screen readers, and wrapped content keeps full semantics. It disables itself entirely for prefers-reduced-motion users and on touch devices — both get the untouched content with the system cursor.",
+    relatedProps: [
+      {
+        name: "children",
+        type: "ReactNode",
+        default: "required",
+        description: "Content of the tracking area",
+      },
+      {
+        name: "size",
+        type: "number",
+        default: "36",
+        description: "Blob diameter in pixels",
+      },
+      {
+        name: "color",
+        type: "string",
+        default: '"rgba(79, 70, 229, 0.85)"',
+        description: "CSS color of the blob",
+      },
+      {
+        name: "stiffness",
+        type: "number",
+        default: "0.12",
+        description: "Spring pull toward the mouse (higher = snappier)",
+      },
+      {
+        name: "damping",
+        type: "number",
+        default: "0.8",
+        description: "Velocity retention per frame (lower = bouncier)",
+      },
+      {
+        name: "className",
+        type: "string",
+        default: '""',
+        description: "Tailwind classes for the tracking area",
+      },
+    ],
+    features: [
+      "True spring physics — overshoot and settle, not a CSS ease",
+      "Liquid squash-and-stretch along the velocity vector",
+      "Configurable stiffness and damping (Soft/Bouncy/Liquid presets)",
+      "Instant dot marks the real cursor for visible lag",
+      "rAF loop starts on enter, stops on leave — no idle work",
+      "Zero React re-renders during motion (ref-driven)",
+      "Blob teleports to entry point — never flies in from a corner",
+      "Auto-disabled on touch and for reduced-motion users",
+      "Never blocks clicks (pointer-events-none layers)",
+      "Customizable size and color",
+      "Wraps any content",
+      "TypeScript support, zero dependencies",
+    ],
+  },
 ];
 
 // Helper to get latest components (for homepage)

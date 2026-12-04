@@ -22,6 +22,7 @@ import GooeyImageTransitionDemo from "./GooeyImageTransitionDemo";
 import HorizontalScrollGalleryDemo from "./HorizontalScrollGalleryDemo";
 import ExpandingCircleCursorDemo from "./ExpandingCircleCursorDemo";
 import DragCursorDemo from "./DragCursorDemo";
+import ElasticFollowCursorDemo from "./ElasticFollowCursorDemo";
 
 export function ComponentDetailClient({
   component,
@@ -289,6 +290,8 @@ export function ComponentDetailClient({
                     <ExpandingCircleCursorDemo />
                   ) : slug === "drag-cursor" ? (
                     <DragCursorDemo />
+                  ) : slug === "elastic-follow-cursor" ? (
+                    <ElasticFollowCursorDemo />
                   ) : (
                     <div className="bg-white rounded-lg p-8 h-96 flex items-center justify-center border border-gray-300">
                       <div className="text-center">
