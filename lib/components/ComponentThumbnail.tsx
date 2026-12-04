@@ -296,6 +296,20 @@ export default function ComponentThumbnail({ slug }: { slug: string }) {
         </div>
       );
 
+    case "expanding-circle-cursor":
+      return (
+        <div className="relative w-full h-full bg-gray-50 overflow-hidden">
+          <div className="absolute top-6 left-6 w-20 h-14 bg-white border border-gray-200 rounded-lg shadow-sm" />
+          <div className="absolute bottom-6 right-8 w-16 h-10 bg-gray-900 rounded-full" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-14 h-14 bg-gray-900/90 rounded-full flex items-center justify-center shadow-lg">
+            <span className="text-white text-[9px] font-semibold tracking-wide">
+              View
+            </span>
+          </div>
+          <span className="absolute top-9 right-10 w-2 h-2 bg-gray-900 rounded-full" />
+        </div>
+      );
+
     default:
       return (
         <div className="w-full h-full flex items-center justify-center bg-gray-100">

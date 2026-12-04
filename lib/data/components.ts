@@ -3551,6 +3551,238 @@ TypeScript, Tailwind CSS, zero dependencies.`,
       "TypeScript support, zero dependencies",
     ],
   },
+  {
+    id: "22",
+    slug: "expanding-circle-cursor",
+    name: "Expanding Circle Cursor",
+    type: "interaction",
+    description: "A dot cursor that expands into a labeled circle over interactive elements",
+    longDescription:
+      "A creative-agency style custom cursor: inside the wrapped area the native cursor is replaced by a small dot with a trailing ring. When hovering any element marked with a data-cursor attribute, the ring expands into a filled circle displaying a contextual label — 'View', 'Explore', 'Click', or anything you set. The trailing lag comes from a CSS transform transition (the circle chases the dot naturally — no requestAnimationFrame loop needed), positions update through refs with zero React re-renders, and label changes use event delegation via closest('[data-cursor]'). Automatically disabled on touch devices, and purely decorative: the real buttons and links underneath keep their full semantics, focus styles and keyboard behavior.",
+    thumbnail: "",
+    createdDate: "2026-11-13",
+    week: 8,
+    componentNumber: 17,
+    category: "Interaction",
+    tags: ["Interactive", "Custom Cursor", "Hover Effect", "Micro-interaction", "Creative", "Agency-style"],
+    dependencies: "React 18+",
+    techStack: ["React", "TypeScript", "Tailwind CSS"],
+    files: [
+      {
+        name: "ExpandingCircleCursor.tsx",
+        language: "typescript",
+        content: `"use client";
+
+import { useEffect, useRef, useState, ReactNode } from "react";
+
+interface ExpandingCircleCursorProps {
+  children: ReactNode; // elements with data-cursor="Label" trigger expansion
+  className?: string;
+}
+
+export function ExpandingCircleCursor({
+  children,
+  className = "",
+}: ExpandingCircleCursorProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const dotRef = useRef<HTMLDivElement>(null);
+  const circleRef = useRef<HTMLDivElement>(null);
+  const posRef = useRef({ x: 0, y: 0 });
+  const expandedRef = useRef(false);
+  const [label, setLabel] = useState("");
+  // Only enable on devices with a precise pointer (mouse/trackpad)
+  const [enabled, setEnabled] = useState(false);
+
+  useEffect(() => {
+    setEnabled(window.matchMedia("(pointer: fine)").matches);
+  }, []);
+
+  const apply = () => {
+    const dot = dotRef.current;
+    const circle = circleRef.current;
+    if (!dot || !circle) return;
+    const { x, y } = posRef.current;
+    const scale = expandedRef.current ? 1 : 0.25;
+
+    dot.style.transform = \`translate(\${x}px, \${y}px) translate(-50%, -50%)\`;
+    dot.style.opacity = expandedRef.current ? "0" : "1";
+    circle.style.transform = \`translate(\${x}px, \${y}px) translate(-50%, -50%) scale(\${scale})\`;
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    posRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+
+    const dot = dotRef.current;
+    const circle = circleRef.current;
+    if (dot) dot.style.opacity = expandedRef.current ? "0" : "1";
+    if (circle) circle.style.opacity = "1";
+    apply();
+  };
+
+  // Event delegation: expand over any element carrying data-cursor
+  const handleMouseOver = (e: React.MouseEvent) => {
+    const target = (e.target as Element).closest("[data-cursor]");
+    const circle = circleRef.current;
+    if (target) {
+      expandedRef.current = true;
+      setLabel(target.getAttribute("data-cursor") || "");
+      if (circle) {
+        circle.style.backgroundColor = "rgba(17, 24, 39, 0.92)";
+        circle.style.borderColor = "transparent";
+      }
+    } else {
+      expandedRef.current = false;
+      setLabel("");
+      if (circle) {
+        circle.style.backgroundColor = "transparent";
+        circle.style.borderColor = "rgba(17, 24, 39, 0.35)";
+      }
+    }
+    apply();
+  };
+
+  const handleMouseLeave = () => {
+    expandedRef.current = false;
+    setLabel("");
+    if (dotRef.current) dotRef.current.style.opacity = "0";
+    if (circleRef.current) circleRef.current.style.opacity = "0";
+  };
+
+  if (!enabled) {
+    // Touch devices: no custom cursor, children behave normally
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className={\`relative overflow-hidden cursor-none [&_*]:cursor-none \${className}\`}
+      onMouseMove={handleMouseMove}
+      onMouseOver={handleMouseOver}
+      onMouseLeave={handleMouseLeave}
+    >
+      {children}
+
+      {/* The instant dot */}
+      <div
+        ref={dotRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 z-40 w-3 h-3 rounded-full bg-gray-900 opacity-0"
+        style={{ transition: "transform 0.05s linear, opacity 0.2s ease" }}
+      />
+
+      {/* The trailing circle that expands with a label */}
+      <div
+        ref={circleRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 z-40 w-24 h-24 rounded-full border-2 flex items-center justify-center opacity-0"
+        style={{
+          borderColor: "rgba(17, 24, 39, 0.35)",
+          transition:
+            "transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, background-color 0.25s ease, border-color 0.25s ease",
+        }}
+      >
+        <span
+          className="text-white text-xs font-semibold tracking-wide transition-opacity duration-200"
+          style={{ opacity: label ? 1 : 0 }}
+        >
+          {label}
+        </span>
+      </div>
+    </div>
+  );
+}`,
+      },
+      {
+        name: "index.ts",
+        language: "typescript",
+        content: `export { ExpandingCircleCursor } from './ExpandingCircleCursor'`,
+      },
+    ],
+    prompt: `Create an expanding circle cursor component in React — a small dot that
+expands into a labeled circle when hovering interactive elements:
+
+Core Effect:
+- Inside the wrapped area, the native cursor is hidden and replaced by:
+  * an instant-follow small dot (12px)
+  * a trailing ring that chases the dot with a slight lag
+- When hovering any element marked with data-cursor="Label", the ring
+  expands into a filled dark circle showing the label text ("View",
+  "Explore", "Click" — any string)
+- Over non-interactive areas it collapses back to the small dot + ring
+- Cursor fades out when the mouse leaves the area
+
+The Lag Trick (no requestAnimationFrame):
+- Both cursor layers are positioned with transform: translate(x, y)
+  updated on every mousemove via refs (element.style) — ZERO React
+  re-renders for movement
+- The dot has a 0.05s linear transform transition (feels instant);
+  the circle has a 0.25s cubic-bezier(0.22, 1, 0.36, 1) transition —
+  the CSS transition itself creates the smooth trailing lag
+- Expansion is just scale(0.25) → scale(1) on the same transform,
+  so position and size animate through one property
+
+Label Detection (event delegation):
+- A single onMouseOver handler on the container calls
+  (e.target as Element).closest("[data-cursor]")
+- Found → expand and read the label from the attribute
+- Not found → collapse — no per-element listeners needed, works with
+  any number of marked children
+- Label text lives in React state (infrequent), position in refs (hot path)
+
+Device & Accessibility Handling:
+- Enabled only when matchMedia("(pointer: fine)") matches — touch
+  devices render children untouched with the normal cursor
+- cursor-none on the container AND all descendants ([&_*]:cursor-none)
+  so buttons/links don't flash the native pointer
+- Cursor layers are aria-hidden and pointer-events-none — they never
+  block clicks or appear to assistive tech
+- Purely decorative: underlying buttons/links keep full keyboard
+  operability, focus rings and semantics
+
+Component API:
+- children: any JSX — mark interactive elements with data-cursor="Label"
+- className: sizing/styling for the wrapper area
+
+Demo should show a project card (View), a gradient gallery tile (Explore)
+and a button (Click), plus plain space where only the dot shows.
+
+TypeScript, Tailwind CSS, zero dependencies.`,
+    codeLink: "https://github.com/mun7594/muntasir.lofistack.portfolio",
+    liveLink: "https://muntasir-lofistack-portfolio.vercel.app/components/expanding-circle-cursor",
+    accessibility:
+      "Purely decorative: the custom cursor layers are aria-hidden and pointer-events-none, so they never intercept clicks or appear to screen readers, and the underlying buttons and links keep their full semantics, focus rings and keyboard operability. The effect only activates on precise-pointer devices — touch users get the untouched content with the system cursor behavior.",
+    relatedProps: [
+      {
+        name: "children",
+        type: "ReactNode",
+        default: "required",
+        description: "Content; mark elements with data-cursor=\"Label\" to trigger expansion",
+      },
+      {
+        name: "className",
+        type: "string",
+        default: '""',
+        description: "Tailwind classes for the wrapper area (size, background)",
+      },
+    ],
+    features: [
+      "Dot cursor with a smooth trailing ring",
+      "Expands into a labeled circle over interactive elements",
+      "Labels via simple data-cursor attributes — no per-element wiring",
+      "CSS-transition lag — no requestAnimationFrame loop",
+      "Zero React re-renders for cursor movement (ref-driven)",
+      "Event delegation with closest('[data-cursor]')",
+      "Auto-disabled on touch devices (pointer: fine check)",
+      "Never blocks clicks (pointer-events-none layers)",
+      "Underlying elements keep focus rings and keyboard support",
+      "Fades out when leaving the area",
+      "Works with any labels: View, Explore, Click, …",
+      "TypeScript support, zero dependencies",
+    ],
+  },
 ];
 
 // Helper to get latest components (for homepage)
