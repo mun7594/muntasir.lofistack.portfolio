@@ -4329,6 +4329,466 @@ TypeScript, Tailwind CSS, zero dependencies.`,
       "TypeScript support, zero dependencies",
     ],
   },
+  {
+    id: "25",
+    slug: "image-preview-cursor",
+    name: "Image Preview Cursor",
+    type: "interaction",
+    description: "Hovering a project title makes a floating image preview follow the cursor",
+    longDescription:
+      "The signature agency-portfolio interaction: a clean project list where hovering a title summons a floating image preview that chases the cursor with a soft trailing lag and tilts into the direction of movement. Moving between rows swaps the preview with a quick scale-in animation; rows highlight, slide, and reveal an arrow on hover. Keyboard users get full parity — focusing a row with Tab pins the preview beside that row. Position updates run through refs with a CSS transform transition providing the trailing feel (no rAF loop), the preview is aria-hidden and pointer-events-none, and on touch devices the list renders as a normal, fully functional list.",
+    thumbnail: "",
+    createdDate: "2026-11-13",
+    week: 8,
+    componentNumber: 20,
+    category: "Interaction",
+    tags: ["Interactive", "Custom Cursor", "Image Preview", "Portfolio", "Hover Effect", "Agency-style"],
+    dependencies: "React 18+",
+    techStack: ["React", "TypeScript", "Tailwind CSS"],
+    files: [
+      {
+        name: "ImagePreviewCursor.tsx",
+        language: "typescript",
+        content: `"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+export interface PreviewItem {
+  title: string;
+  subtitle?: string;
+  image?: string; // preview photo
+  gradient?: string; // Tailwind gradient fallback when no image
+}
+
+interface ImagePreviewCursorProps {
+  items: PreviewItem[];
+  className?: string;
+}
+
+export function ImagePreviewCursor({
+  items,
+  className = "",
+}: ImagePreviewCursorProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const lastXRef = useRef(0);
+  const [active, setActive] = useState<number | null>(null);
+  const [fine, setFine] = useState(false);
+
+  useEffect(() => {
+    setFine(window.matchMedia("(pointer: fine)").matches);
+  }, []);
+
+  const placePreview = (x: number, y: number, tilt: number) => {
+    const preview = previewRef.current;
+    if (!preview) return;
+    preview.style.transform = \`translate(\${x}px, \${y}px) translate(-50%, -50%) rotate(\${tilt}deg)\`;
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!fine) return;
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    // Tilt into the direction of horizontal movement
+    const dx = e.clientX - lastXRef.current;
+    lastXRef.current = e.clientX;
+    const tilt = Math.max(-10, Math.min(10, dx * 0.6));
+
+    placePreview(x, y, tilt);
+  };
+
+  // Keyboard parity: focusing a row pins the preview beside that row
+  const handleRowFocus = (e: React.FocusEvent<HTMLDivElement>, i: number) => {
+    setActive(i);
+    const container = containerRef.current;
+    if (!container) return;
+    const rowRect = e.currentTarget.getBoundingClientRect();
+    const rect = container.getBoundingClientRect();
+    placePreview(
+      rect.width - 130,
+      rowRect.top - rect.top + rowRect.height / 2,
+      0
+    );
+  };
+
+  const current = active !== null ? items[active] : null;
+
+  return (
+    <div
+      ref={containerRef}
+      className={\`relative \${className}\`}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={() => setActive(null)}
+    >
+      <style>{\`
+        @keyframes previewSwapIn {
+          from { opacity: 0.3; transform: scale(1.12); }
+          to { opacity: 1; transform: scale(1); }
+        }
+      \`}</style>
+
+      {/* Project list */}
+      <div role="list">
+        {items.map((item, i) => (
+          <div
+            key={i}
+            role="listitem"
+            tabIndex={0}
+            onMouseEnter={() => setActive(i)}
+            onFocus={(e) => handleRowFocus(e, i)}
+            onBlur={() => setActive(null)}
+            className={\`group flex items-center justify-between gap-4 py-6 px-4 border-b border-gray-200 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gray-900 rounded-sm transition-colors \${
+              active === i ? "bg-gray-50" : ""
+            }\`}
+          >
+            <div className="flex items-baseline gap-4 min-w-0">
+              <span className="font-mono text-xs text-gray-400">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <div className="min-w-0">
+                <h3
+                  className={\`text-xl md:text-2xl font-bold transition-all duration-300 \${
+                    active === i
+                      ? "text-gray-900 translate-x-2"
+                      : "text-gray-700"
+                  }\`}
+                >
+                  {item.title}
+                </h3>
+                {item.subtitle && (
+                  <p className="text-sm text-gray-400">{item.subtitle}</p>
+                )}
+              </div>
+            </div>
+            <span
+              className={\`text-2xl transition-all duration-300 \${
+                active === i
+                  ? "opacity-100 translate-x-0 text-gray-900"
+                  : "opacity-0 -translate-x-3"
+              }\`}
+              aria-hidden="true"
+            >
+              →
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {/* Floating image preview */}
+      <div
+        ref={previewRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 z-40 w-52 h-36 rounded-xl overflow-hidden shadow-2xl ring-1 ring-black/10"
+        style={{
+          opacity: current ? 1 : 0,
+          scale: current ? "1" : "0.8",
+          transition:
+            "transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, scale 0.25s ease",
+        }}
+      >
+        {current &&
+          (current.image ? (
+            <img
+              key={active}
+              src={current.image}
+              alt=""
+              className="w-full h-full object-cover"
+              style={{ animation: "previewSwapIn 0.3s ease" }}
+            />
+          ) : (
+            <div
+              key={active}
+              className={\`w-full h-full bg-gradient-to-br \${current.gradient ?? "from-gray-700 to-gray-900"}\`}
+              style={{ animation: "previewSwapIn 0.3s ease" }}
+            />
+          ))}
+      </div>
+    </div>
+  );
+}`,
+      },
+      {
+        name: "index.ts",
+        language: "typescript",
+        content: `export { ImagePreviewCursor } from './ImagePreviewCursor'`,
+      },
+    ],
+    prompt: `Create an image preview cursor component in React — hovering a project
+title makes a small image preview follow the cursor:
+
+Core Effect:
+- A clean portfolio-style project list (numbered rows with title, subtitle
+  and a divider line)
+- Hovering a row summons a floating preview card (208x144, rounded,
+  shadowed) that follows the cursor with a soft trailing lag
+- Moving between rows swaps the preview image with a quick scale-in
+  animation (keyframes from scale 1.12 / opacity 0.3 to normal, keyed by
+  the active index so it replays on every swap)
+- The preview TILTS into the direction of horizontal movement:
+  tilt = clamp(deltaX * 0.6, ±10°), computed from the previous clientX
+- Rows respond on hover: background tint, title slides right 8px, and an
+  arrow (→) fades in from the left
+- Preview hides when the mouse leaves the list
+
+The Follow Technique (no rAF loop):
+- Preview position is written per mousemove via a ref:
+  transform: translate(x, y) translate(-50%, -50%) rotate(tilt)
+- A CSS transform transition (0.18s cubic-bezier(0.22, 1, 0.36, 1))
+  creates the smooth trailing lag automatically
+- Active row index is React state (infrequent); position is refs (hot
+  path) — no re-renders while the cursor moves
+
+Keyboard & Device Parity:
+- Every row is focusable (tabIndex=0); focusing with Tab pins the preview
+  beside that row (right side, vertically centered on the row) — keyboard
+  users see exactly what hover users see
+- Visible focus-visible ring on rows
+- role="list" / role="listitem" semantics; titles are real DOM text
+- The preview is aria-hidden and pointer-events-none — decorative only
+- On touch devices (no pointer: fine) the cursor-following is skipped but
+  the list remains fully functional
+
+Component API:
+- items (required): { title, subtitle?, image?, gradient? }[] — photo
+  previews or Tailwind gradient fallbacks
+- className: wrapper styling
+
+TypeScript, Tailwind CSS, zero dependencies.`,
+    codeLink: "https://github.com/mun7594/muntasir.lofistack.portfolio",
+    liveLink: "https://muntasir-lofistack-portfolio.vercel.app/components/image-preview-cursor",
+    accessibility:
+      "Full keyboard parity: rows are focusable with a visible focus ring, and focusing a row pins the preview beside it — Tab users see the same previews as mouse users. Proper list semantics (role='list'/'listitem'), real DOM text titles, and the floating preview is aria-hidden and pointer-events-none so it never blocks clicks or appears to screen readers. Touch devices get a fully functional plain list.",
+    relatedProps: [
+      {
+        name: "items",
+        type: "{ title: string; subtitle?: string; image?: string; gradient?: string }[]",
+        default: "required",
+        description: "Project rows; each can carry a photo or gradient preview",
+      },
+      {
+        name: "className",
+        type: "string",
+        default: '""',
+        description: "Extra Tailwind classes for the wrapper",
+      },
+    ],
+    features: [
+      "Floating image preview follows the cursor",
+      "Preview swaps with a scale-in animation between rows",
+      "Tilts into the direction of cursor movement (±10°)",
+      "Soft trailing lag via CSS transition — no rAF loop",
+      "Rows highlight, slide, and reveal an arrow on hover",
+      "Keyboard focus pins the preview beside the row",
+      "Photo previews or gradient fallbacks per item",
+      "Zero re-renders while the cursor moves (ref-driven)",
+      "Proper list semantics for screen readers",
+      "Preview never blocks clicks (pointer-events-none)",
+      "Fully functional plain list on touch devices",
+      "TypeScript support, zero dependencies",
+    ],
+  },
+  {
+    id: "26",
+    slug: "inverted-cursor",
+    name: "Inverted Cursor",
+    type: "interaction",
+    description: "A circular cursor that inverts the colors of everything beneath it via blend mode",
+    longDescription:
+      "A striking lens cursor built on a single CSS superpower: a white circle with mix-blend-mode: difference mathematically inverts every pixel it covers — black text turns white, white backgrounds turn black, and colors flip to their complements. The container uses isolation: isolate so the blending is scoped to the component and never leaks into the page. The circle follows the cursor with a soft trailing lag (CSS transform transition, no rAF), shrinks while the mouse is held down for a tactile lens feel, and fades out on leave. Position updates run through refs with zero React re-renders, the lens is aria-hidden and pointer-events-none, and touch devices get the untouched content.",
+    thumbnail: "",
+    createdDate: "2026-11-13",
+    week: 8,
+    componentNumber: 21,
+    category: "Interaction",
+    tags: ["Interactive", "Custom Cursor", "Blend Mode", "Inversion", "Creative", "Lens"],
+    dependencies: "React 18+",
+    techStack: ["React", "TypeScript", "Tailwind CSS", "CSS Blend Modes"],
+    files: [
+      {
+        name: "InvertedCursor.tsx",
+        language: "typescript",
+        content: `"use client";
+
+import { useEffect, useRef, useState, ReactNode } from "react";
+
+interface InvertedCursorProps {
+  children: ReactNode;
+  size?: number; // circle diameter in px
+  className?: string;
+}
+
+export function InvertedCursor({
+  children,
+  size = 96,
+  className = "",
+}: InvertedCursorProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
+  const pressedRef = useRef(false);
+  const posRef = useRef({ x: 0, y: 0 });
+  const [enabled, setEnabled] = useState(false);
+
+  useEffect(() => {
+    setEnabled(window.matchMedia("(pointer: fine)").matches);
+  }, []);
+
+  const apply = () => {
+    const cursor = cursorRef.current;
+    if (!cursor) return;
+    const { x, y } = posRef.current;
+    const scale = pressedRef.current ? 0.75 : 1;
+    cursor.style.transform = \`translate(\${x}px, \${y}px) translate(-50%, -50%) scale(\${scale})\`;
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    posRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    if (cursorRef.current) cursorRef.current.style.opacity = "1";
+    apply();
+  };
+
+  const handleMouseLeave = () => {
+    if (cursorRef.current) cursorRef.current.style.opacity = "0";
+    pressedRef.current = false;
+  };
+
+  const handleMouseDown = () => {
+    pressedRef.current = true;
+    apply();
+  };
+
+  const handleMouseUp = () => {
+    pressedRef.current = false;
+    apply();
+  };
+
+  if (!enabled) {
+    // Touch devices: plain content with the system cursor
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    // isolate scopes the blend mode to this container only
+    <div
+      ref={containerRef}
+      className={\`relative isolate overflow-hidden cursor-none [&_*]:cursor-none \${className}\`}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      onMouseDown={handleMouseDown}
+      onMouseUp={handleMouseUp}
+    >
+      {children}
+
+      {/* The inverting circle: white + mix-blend-difference flips every
+          color underneath (white→black, black→white, colors→complements) */}
+      <div
+        ref={cursorRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 z-40 rounded-full bg-white mix-blend-difference opacity-0"
+        style={{
+          width: size,
+          height: size,
+          transition:
+            "transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease",
+        }}
+      />
+    </div>
+  );
+}`,
+      },
+      {
+        name: "index.ts",
+        language: "typescript",
+        content: `export { InvertedCursor } from './InvertedCursor'`,
+      },
+    ],
+    prompt: `Create an inverted cursor component in React — a circular cursor that
+inverts the colors of the content underneath it:
+
+Core Effect:
+- Inside the wrapped area, the native cursor is replaced by a large circle
+  that INVERTS every pixel beneath it: black text becomes white, white
+  backgrounds become black, and colors flip to their complements
+- The circle follows the cursor with a soft trailing lag
+- Click and hold shrinks the circle to 0.75x for a tactile lens feel
+- The circle fades out when the mouse leaves the area
+
+The One-Line Magic (no canvas, no filters):
+- The cursor is simply: a white (bg-white) circle with
+  mix-blend-mode: difference — difference blending computes
+  |white - background| per channel, which is a mathematical color inversion
+- CRITICAL: the container needs isolation: isolate (Tailwind "isolate")
+  to create its own stacking context, scoping the blend so the circle
+  never inverts content outside the component
+- Follow lag via a CSS transform transition
+  (0.15s cubic-bezier(0.22, 1, 0.36, 1)) — no requestAnimationFrame
+
+Performance:
+- Position and pressed-state live in refs with direct style writes —
+  ZERO React re-renders during movement
+- Single element cursor — no layers to composite beyond the blend
+
+Device & Accessibility Handling:
+- Enabled only with matchMedia("(pointer: fine)") — touch devices render
+  children untouched with the system cursor
+- cursor-none on the area and all descendants for immersion
+- The circle is aria-hidden and pointer-events-none — purely decorative,
+  never blocks clicks or appears to assistive tech
+- Content remains real DOM text — fully readable by screen readers
+
+Component API:
+- children: any content (text, images, colored sections)
+- size (default 96): circle diameter in px
+- className: wrapper styling
+
+Demo should include three stacked zones proving the inversion: black text
+on white, white text on black, and a vivid gradient flipping to its
+complementary colors.
+
+TypeScript, Tailwind CSS, zero dependencies.`,
+    codeLink: "https://github.com/mun7594/muntasir.lofistack.portfolio",
+    liveLink: "https://muntasir-lofistack-portfolio.vercel.app/components/inverted-cursor",
+    accessibility:
+      "Purely decorative: the lens is aria-hidden and pointer-events-none, so it never intercepts clicks or appears to assistive technology, and all content stays real, readable DOM text. The effect only activates on precise-pointer devices — touch users get the untouched content. No motion plays without direct user movement.",
+    relatedProps: [
+      {
+        name: "children",
+        type: "ReactNode",
+        default: "required",
+        description: "Content of the inversion area (text, images, sections)",
+      },
+      {
+        name: "size",
+        type: "number",
+        default: "96",
+        description: "Diameter of the inverting circle in pixels",
+      },
+      {
+        name: "className",
+        type: "string",
+        default: '""',
+        description: "Extra Tailwind classes for the wrapper",
+      },
+    ],
+    features: [
+      "True mathematical color inversion under the cursor",
+      "One-line magic: bg-white + mix-blend-difference",
+      "Blend scoped with isolation: isolate — never leaks",
+      "Works on text, images, gradients — anything",
+      "Soft trailing lag via CSS transition — no rAF",
+      "Click-and-hold shrinks the lens (tactile feedback)",
+      "Zero React re-renders during movement (ref-driven)",
+      "Fades out on leave",
+      "Auto-disabled on touch devices",
+      "Never blocks clicks (pointer-events-none)",
+      "Configurable lens size",
+      "TypeScript support, zero dependencies",
+    ],
+  },
 ];
 
 // Helper to get latest components (for homepage)

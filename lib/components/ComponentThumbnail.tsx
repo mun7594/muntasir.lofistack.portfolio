@@ -344,6 +344,40 @@ export default function ComponentThumbnail({ slug }: { slug: string }) {
         </div>
       );
 
+    case "image-preview-cursor":
+      return (
+        <div className="relative w-full h-full bg-white overflow-hidden px-6 flex flex-col justify-center">
+          {["Roof Renovation", "Sunset Branding", "Ocean App UI"].map(
+            (t, i) => (
+              <div
+                key={t}
+                className={`flex items-center gap-2 py-2.5 border-b border-gray-100 ${
+                  i === 1 ? "text-gray-900" : "text-gray-400"
+                }`}
+              >
+                <span className="font-mono text-[8px]">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="text-xs font-bold">{t}</span>
+                {i === 1 && <span className="text-xs ml-auto">→</span>}
+              </div>
+            )
+          )}
+          <div className="absolute top-1/2 right-8 -translate-y-1/2 rotate-6 w-20 h-14 rounded-lg bg-gradient-to-br from-orange-400 to-pink-600 shadow-xl ring-1 ring-black/10" />
+        </div>
+      );
+
+    case "inverted-cursor":
+      return (
+        <div className="relative isolate w-full h-full bg-white overflow-hidden flex items-center justify-center">
+          <span className="text-3xl font-black text-gray-900 tracking-tight select-none">
+            INVERT
+          </span>
+          {/* real blend-mode inversion, even in the thumbnail */}
+          <div className="absolute top-1/2 left-[55%] -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-white mix-blend-difference" />
+        </div>
+      );
+
     default:
       return (
         <div className="w-full h-full flex items-center justify-center bg-gray-100">
