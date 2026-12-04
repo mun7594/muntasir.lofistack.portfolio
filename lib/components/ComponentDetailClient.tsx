@@ -25,6 +25,15 @@ import DragCursorDemo from "./DragCursorDemo";
 import ElasticFollowCursorDemo from "./ElasticFollowCursorDemo";
 import ImagePreviewCursorDemo from "./ImagePreviewCursorDemo";
 import InvertedCursorDemo from "./InvertedCursorDemo";
+import FlashlightCursorDemo from "./FlashlightCursorDemo";
+import ParticleTrailCursorDemo from "./ParticleTrailCursorDemo";
+import CrosshairCursorDemo from "./CrosshairCursorDemo";
+import TextLabelCursorDemo from "./TextLabelCursorDemo";
+import BlobCursorDemo from "./BlobCursorDemo";
+import DirectionalCursorDemo from "./DirectionalCursorDemo";
+import ClickRippleCursorDemo from "./ClickRippleCursorDemo";
+import Object3DCursorDemo from "./Object3DCursorDemo";
+import SquishyCursorDemo from "./SquishyCursorDemo";
 
 export function ComponentDetailClient({
   component,
@@ -298,6 +307,24 @@ export function ComponentDetailClient({
                     <ImagePreviewCursorDemo />
                   ) : slug === "inverted-cursor" ? (
                     <InvertedCursorDemo />
+                  ) : slug === "flashlight-cursor" ? (
+                    <FlashlightCursorDemo />
+                  ) : slug === "particle-trail-cursor" ? (
+                    <ParticleTrailCursorDemo />
+                  ) : slug === "crosshair-cursor" ? (
+                    <CrosshairCursorDemo />
+                  ) : slug === "text-label-cursor" ? (
+                    <TextLabelCursorDemo />
+                  ) : slug === "blob-cursor" ? (
+                    <BlobCursorDemo />
+                  ) : slug === "directional-cursor" ? (
+                    <DirectionalCursorDemo />
+                  ) : slug === "click-ripple-cursor" ? (
+                    <ClickRippleCursorDemo />
+                  ) : slug === "3d-object-cursor" ? (
+                    <Object3DCursorDemo />
+                  ) : slug === "squishy-cursor" ? (
+                    <SquishyCursorDemo />
                   ) : (
                     <div className="bg-white rounded-lg p-8 h-96 flex items-center justify-center border border-gray-300">
                       <div className="text-center">

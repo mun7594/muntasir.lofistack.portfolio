@@ -378,6 +378,317 @@ export default function ComponentThumbnail({ slug }: { slug: string }) {
         </div>
       );
 
+    case "flashlight-cursor":
+      return (
+        <div className="relative w-full h-full bg-gray-950 overflow-hidden flex items-center justify-center">
+          {/* soft beam with warm core — gradient falloff, not a hard circle */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(circle 70px at 60% 45%, rgba(255,214,130,0.25), rgba(255,214,130,0.06) 55%, transparent 75%)",
+            }}
+          />
+          <span className="relative text-gray-200 font-black tracking-tight text-lg translate-x-3">
+            NIGHT
+          </span>
+          <span className="absolute top-5 left-6 text-xs opacity-30">⭐</span>
+          <span className="absolute bottom-6 right-7 text-xs opacity-30">
+            🌲
+          </span>
+          <span className="absolute bottom-3 left-3 text-sm">🔦</span>
+        </div>
+      );
+
+    case "particle-trail-cursor":
+      return (
+        <div className="relative w-full h-full bg-gray-950 overflow-hidden">
+          {/* fading particle trail along a curve */}
+          {[
+            [78, 64, 7, "#6366f1", 1],
+            [70, 58, 6, "#ec4899", 0.9],
+            [61, 54, 6, "#06b6d4", 0.8],
+            [52, 52, 5, "#f59e0b", 0.65],
+            [43, 54, 5, "#6366f1", 0.5],
+            [35, 58, 4, "#ec4899", 0.4],
+            [27, 64, 3, "#06b6d4", 0.3],
+            [20, 70, 3, "#f59e0b", 0.2],
+            [14, 76, 2, "#6366f1", 0.12],
+          ].map(([x, y, s, c, o], i) => (
+            <span
+              key={i}
+              className="absolute rounded-full"
+              style={{
+                left: `${x}%`,
+                top: `${y}%`,
+                width: s as number,
+                height: s as number,
+                backgroundColor: c as string,
+                opacity: o as number,
+              }}
+            />
+          ))}
+          <svg
+            className="absolute w-4 h-4 text-white"
+            style={{ left: "80%", top: "56%" }}
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            stroke="black"
+            strokeWidth="1"
+          >
+            <path d="M5 3l14 9-6 1 3 6-3 1.5-3-6L5 19V3z" />
+          </svg>
+          <span className="absolute bottom-3 left-1/2 -translate-x-1/2 text-[9px] text-gray-500">
+            move &amp; click ✨
+          </span>
+        </div>
+      );
+
+    case "crosshair-cursor":
+      return (
+        <div className="relative w-full h-full bg-gray-950 overflow-hidden">
+          {/* hairlines */}
+          <div className="absolute left-0 top-[45%] w-full h-px bg-white/70" />
+          <div className="absolute top-0 left-[58%] h-full w-px bg-white/70" />
+          {/* center ring */}
+          <div className="absolute top-[45%] left-[58%] -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full border border-white" />
+          {/* coordinates */}
+          <span className="absolute top-[52%] left-[62%] font-mono text-[8px] text-white/80">
+            X 142 · Y 88
+          </span>
+          {/* focus brackets on a subject */}
+          <div className="absolute top-5 left-5 w-16 h-12">
+            <span className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-red-500" />
+            <span className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-red-500" />
+            <span className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-red-500" />
+            <span className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-red-500" />
+            <span className="absolute -top-3.5 left-0 font-mono text-[7px] font-bold text-red-500 tracking-widest">
+              ● FOCUS
+            </span>
+            <div className="absolute inset-1 rounded bg-gradient-to-br from-purple-600/60 to-pink-500/60" />
+          </div>
+        </div>
+      );
+
+    case "text-label-cursor":
+      return (
+        <div className="relative w-full h-full bg-gray-50 overflow-hidden">
+          {/* target tiles */}
+          <div className="absolute top-5 left-6 w-24 h-16 rounded-lg bg-gradient-to-br from-gray-700 to-gray-900" />
+          <div className="absolute bottom-6 right-6 w-20 h-14 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600" />
+          {/* red play pill on the dark tile */}
+          <div className="absolute top-[52%] left-[34%] flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-red-600 shadow-lg -rotate-3">
+            <span className="text-white text-[7px]">▶</span>
+            <span className="text-white text-[8px] font-bold tracking-wide">
+              Play
+            </span>
+          </div>
+          {/* smaller ghost pill hinting the variant system */}
+          <div className="absolute bottom-[14%] right-[42%] flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-600/40">
+            <span className="text-white/70 text-[6px]">↗</span>
+            <span className="text-white/70 text-[7px] font-bold">Open</span>
+          </div>
+          <span className="absolute top-4 right-5 w-1.5 h-1.5 rounded-full bg-gray-900" />
+        </div>
+      );
+
+    case "blob-cursor":
+      return (
+        <div className="relative w-full h-full bg-gray-50 overflow-hidden flex items-center justify-center">
+          {/* a real gooey filter, even in the thumbnail */}
+          <svg className="absolute w-0 h-0" aria-hidden="true">
+            <defs>
+              <filter id="thumb-goo">
+                <feGaussianBlur
+                  in="SourceGraphic"
+                  stdDeviation="6"
+                  result="b"
+                />
+                <feColorMatrix
+                  in="b"
+                  type="matrix"
+                  values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9"
+                />
+              </filter>
+            </defs>
+          </svg>
+          <div
+            className="absolute inset-0"
+            style={{ filter: "url(#thumb-goo)" }}
+          >
+            <span
+              className="absolute bg-indigo-500"
+              style={{
+                left: "52%",
+                top: "38%",
+                width: 44,
+                height: 44,
+                borderRadius: "60% 40% 55% 45% / 45% 55% 40% 60%",
+              }}
+            />
+            <span
+              className="absolute bg-indigo-500"
+              style={{
+                left: "40%",
+                top: "48%",
+                width: 30,
+                height: 30,
+                borderRadius: "45% 55% 40% 60% / 60% 40% 55% 45%",
+              }}
+            />
+            <span
+              className="absolute bg-indigo-500"
+              style={{
+                left: "31%",
+                top: "56%",
+                width: 20,
+                height: 20,
+                borderRadius: "55% 45% 60% 40% / 40% 60% 45% 55%",
+              }}
+            />
+          </div>
+          <span className="relative text-[10px] font-semibold text-gray-400 mt-20">
+            morphing metaballs 🫧
+          </span>
+        </div>
+      );
+
+    case "directional-cursor":
+      return (
+        <div className="relative w-full h-full overflow-hidden flex">
+          {/* two nav halves */}
+          <div className="flex-1 bg-gray-100 flex items-center justify-start pl-3">
+            <span className="font-mono text-[7px] tracking-widest text-gray-400">
+              PREV
+            </span>
+          </div>
+          <div className="flex-1 bg-gray-950 flex items-center justify-end pr-3">
+            <span className="font-mono text-[7px] tracking-widest text-gray-500">
+              NEXT
+            </span>
+          </div>
+          {/* ring with right-pointing arrow on the dark half */}
+          <div className="absolute top-1/2 left-[62%] -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-gray-900 ring-2 ring-white/20 flex items-center justify-center shadow-xl">
+            <svg
+              className="w-5 h-5 text-white"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <line x1="4" y1="12" x2="19" y2="12" />
+              <polyline points="13 6 19 12 13 18" />
+            </svg>
+          </div>
+          {/* ghost left-pointing arrow hinting the rotation */}
+          <svg
+            className="absolute top-1/2 left-[22%] -translate-y-1/2 w-5 h-5 text-gray-300"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <line x1="20" y1="12" x2="5" y2="12" />
+            <polyline points="11 6 5 12 11 18" />
+          </svg>
+        </div>
+      );
+
+    case "click-ripple-cursor":
+      return (
+        <div className="relative w-full h-full bg-gray-950 overflow-hidden flex items-center justify-center">
+          {/* concentric ripple rings, fading outward */}
+          <span className="absolute w-10 h-10 rounded-full border-2 border-indigo-400" />
+          <span className="absolute w-20 h-20 rounded-full border-2 border-indigo-400/60" />
+          <span className="absolute w-32 h-32 rounded-full border border-indigo-400/30" />
+          <span className="absolute w-44 h-44 rounded-full border border-indigo-400/15" />
+          {/* a second smaller ripple offset, showing concurrency */}
+          <span className="absolute left-[22%] top-[28%] w-8 h-8 rounded-full border border-indigo-400/50" />
+          <span className="absolute left-[22%] top-[28%] w-14 h-14 -ml-3 -mt-3 rounded-full border border-indigo-400/20" />
+          <span className="absolute bottom-3 text-[9px] text-gray-500">
+            hold to charge 💥
+          </span>
+        </div>
+      );
+
+    case "3d-object-cursor":
+      return (
+        <div
+          className="relative w-full h-full bg-gradient-to-br from-slate-800 via-slate-900 to-gray-950 overflow-hidden flex items-center justify-center"
+          style={{ perspective: 400 }}
+        >
+          {/* a real 3D cube, posed */}
+          <div
+            className="relative w-12 h-12"
+            style={{
+              transformStyle: "preserve-3d",
+              transform: "rotateX(-22deg) rotateY(32deg)",
+            }}
+          >
+            {[
+              "translateZ(24px)",
+              "rotateY(180deg) translateZ(24px)",
+              "rotateY(90deg) translateZ(24px)",
+              "rotateY(-90deg) translateZ(24px)",
+              "rotateX(90deg) translateZ(24px)",
+              "rotateX(-90deg) translateZ(24px)",
+            ].map((t, i) => (
+              <span
+                key={i}
+                className="absolute inset-0 border border-white/50 rounded-sm"
+                style={{
+                  background: "rgba(99, 102, 241, 0.35)",
+                  transform: t,
+                  boxShadow: "inset 0 0 14px rgba(255,255,255,0.35)",
+                }}
+              />
+            ))}
+          </div>
+          <span className="absolute bottom-3 text-[9px] text-gray-500">
+            glass cube · preserve-3d 🧊
+          </span>
+        </div>
+      );
+
+    case "squishy-cursor":
+      return (
+        <div className="relative w-full h-full bg-gray-950 overflow-hidden flex items-center justify-center gap-5">
+          {/* resting */}
+          <span
+            className="w-9 h-9 rounded-full bg-indigo-400/50"
+            style={{
+              boxShadow:
+                "inset 0 -3px 8px rgba(0,0,0,0.25), inset 0 3px 8px rgba(255,255,255,0.3)",
+            }}
+          />
+          {/* squashed */}
+          <span
+            className="w-9 h-9 rounded-full bg-indigo-400"
+            style={{
+              transform: "scale(1.45, 0.55)",
+              boxShadow:
+                "inset 0 -3px 8px rgba(0,0,0,0.25), inset 0 3px 8px rgba(255,255,255,0.35)",
+            }}
+          />
+          {/* rebound overshoot */}
+          <span
+            className="w-9 h-9 rounded-full bg-indigo-400/70"
+            style={{
+              transform: "scale(0.75, 1.3)",
+              boxShadow:
+                "inset 0 -3px 8px rgba(0,0,0,0.25), inset 0 3px 8px rgba(255,255,255,0.3)",
+            }}
+          />
+          <span className="absolute bottom-3 text-[9px] text-gray-500">
+            press · squash · wobble 🫠
+          </span>
+        </div>
+      );
+
     default:
       return (
         <div className="w-full h-full flex items-center justify-center bg-gray-100">

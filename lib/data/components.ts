@@ -4789,6 +4789,2444 @@ TypeScript, Tailwind CSS, zero dependencies.`,
       "TypeScript support, zero dependencies",
     ],
   },
+  {
+    id: "27",
+    slug: "flashlight-cursor",
+    name: "Flashlight Cursor",
+    type: "interaction",
+    description: "A realistic flashlight beam with soft falloff and a warm flickering core sweeps a dark scene",
+    longDescription:
+      "A realistic flashlight simulation: the scene sits in near-darkness under a dark overlay, and the cursor carves a beam-shaped hole through it with soft multi-stop falloff — shadows stay faintly visible at the beam's edge instead of a hard cutoff, and a warm amber core flickers subtly like a real torch. Unlike a mask-based spotlight (which toggles content invisible/visible), this is a lighting model: the content is always in the DOM under a gradient darkness blanket, lit progressively. Beam position is driven by CSS variables updated through refs (zero re-renders), keyboard users steer the beam with arrow keys after focusing (Escape for lights-out), touch users drag the beam, and the flicker disables under prefers-reduced-motion.",
+    thumbnail: "",
+    createdDate: "2026-11-13",
+    week: 8,
+    componentNumber: 22,
+    category: "Interaction",
+    tags: ["Interactive", "Flashlight", "Lighting", "Dark Mode", "Cursor Effect", "Creative"],
+    dependencies: "React 18+",
+    techStack: ["React", "TypeScript", "Tailwind CSS", "CSS Gradients"],
+    files: [
+      {
+        name: "FlashlightCursor.tsx",
+        language: "typescript",
+        content: `"use client";
+
+import { useRef, ReactNode } from "react";
+
+interface FlashlightCursorProps {
+  children: ReactNode; // the dark scene being lit
+  beamRadius?: number; // beam size in px
+  className?: string;
+}
+
+export function FlashlightCursor({
+  children,
+  beamRadius = 170,
+  className = "",
+}: FlashlightCursorProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const posRef = useRef({ x: 0, y: 0 });
+
+  const setBeam = (x: number, y: number, r: number) => {
+    const el = containerRef.current;
+    if (!el) return;
+    posRef.current = { x, y };
+    el.style.setProperty("--fx", \`\${x}px\`);
+    el.style.setProperty("--fy", \`\${y}px\`);
+    el.style.setProperty("--beam", \`\${r}px\`);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    setBeam(e.clientX - rect.left, e.clientY - rect.top, beamRadius);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect || e.touches.length === 0) return;
+    const t = e.touches[0];
+    setBeam(t.clientX - rect.left, t.clientY - rect.top, beamRadius);
+  };
+
+  const lightsOut = () => {
+    const el = containerRef.current;
+    if (el) el.style.setProperty("--beam", "0px");
+  };
+
+  // Keyboard: focus turns the light on at center, arrows steer the beam
+  const handleFocus = () => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    setBeam(rect.width / 2, rect.height / 2, beamRadius);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    const step = 24;
+    let { x, y } = posRef.current;
+
+    if (e.key === "ArrowLeft") x -= step;
+    else if (e.key === "ArrowRight") x += step;
+    else if (e.key === "ArrowUp") y -= step;
+    else if (e.key === "ArrowDown") y += step;
+    else if (e.key === "Escape") {
+      lightsOut();
+      return;
+    } else return;
+
+    e.preventDefault();
+    setBeam(x, y, beamRadius);
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      className={\`relative overflow-hidden bg-gray-950 cursor-none select-none outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-400 \${className}\`}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={lightsOut}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={lightsOut}
+      onFocus={handleFocus}
+      onBlur={lightsOut}
+      onKeyDown={handleKeyDown}
+      tabIndex={0}
+      role="group"
+      aria-label="Flashlight area — focus and use arrow keys to steer the beam, Escape for lights out"
+    >
+      <style>{\`
+        @keyframes flashlightFlicker {
+          0%, 100% { opacity: 1; }
+          92% { opacity: 1; }
+          93% { opacity: 0.75; }
+          94% { opacity: 1; }
+          97% { opacity: 0.85; }
+          98% { opacity: 1; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .flashlight-core { animation: none !important; }
+        }
+      \`}</style>
+
+      {/* The scene — always in the DOM, sitting in the dark */}
+      {children}
+
+      {/* Darkness blanket with a soft beam-shaped hole */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        aria-hidden="true"
+        style={{
+          background:
+            "radial-gradient(circle var(--beam, 0px) at var(--fx, 50%) var(--fy, 45%), transparent 0%, rgba(2, 6, 23, 0.55) 55%, rgba(2, 6, 23, 0.97) 100%)",
+        }}
+      />
+
+      {/* Warm flickering core of the beam */}
+      <div
+        className="flashlight-core absolute inset-0 pointer-events-none"
+        aria-hidden="true"
+        style={{
+          background:
+            "radial-gradient(circle calc(var(--beam, 0px) * 0.7) at var(--fx, 50%) var(--fy, 45%), rgba(255, 214, 130, 0.16), transparent 70%)",
+          animation: "flashlightFlicker 4s infinite",
+        }}
+      />
+
+      {/* Always-visible hint */}
+      <p
+        className="absolute bottom-4 left-1/2 -translate-x-1/2 text-gray-500 text-xs pointer-events-none"
+        aria-hidden="true"
+      >
+        🔦 shine your light
+      </p>
+    </div>
+  );
+}`,
+      },
+      {
+        name: "index.ts",
+        language: "typescript",
+        content: `export { FlashlightCursor } from './FlashlightCursor'`,
+      },
+    ],
+    prompt: `Create a flashlight cursor component in React — a spotlight follows the
+cursor across a dark section with REALISTIC lighting (not a hard mask):
+
+Core Effect:
+- The scene sits under a near-opaque darkness blanket (rgba(2,6,23,0.97))
+- The cursor carves a beam-shaped hole with SOFT multi-stop falloff:
+  radial-gradient(circle var(--beam) at var(--fx) var(--fy),
+  transparent 0%, rgba(2,6,23,0.55) 55%, rgba(2,6,23,0.97) 100%)
+  — shadows stay faintly visible at the beam's edge, like real light
+- A second layer adds a warm amber core at 0.7x the beam size
+  (rgba(255,214,130,0.16)) that FLICKERS subtly via keyframes
+  (quick dips to 0.75/0.85 opacity around the 93-97% marks of a 4s loop)
+- Mouse leave = lights out (beam collapses to 0)
+- A dim always-visible hint invites interaction
+
+Technique (overlay, not mask):
+- The content is ALWAYS in the DOM under the overlay — this is a lighting
+  model, not a visibility toggle; the darkness is painted on top with a
+  gradient hole rather than masking the content layer
+- Beam position/size live in CSS variables (--fx, --fy, --beam) updated
+  via element.style.setProperty through a ref on every mousemove —
+  ZERO React re-renders while the beam moves
+- Both overlay layers are pointer-events-none
+
+Interaction Support:
+- Mouse: beam follows the cursor, cursor-none for immersion
+- Touch: drag a finger to sweep the beam, lights out on release
+- Keyboard: focusing the area turns the beam on at center; arrow keys
+  steer it in 24px steps; Escape switches the lights out
+- Visible focus-visible ring (amber)
+
+Accessibility:
+- role="group" with an aria-label explaining the keyboard controls
+- Content is real DOM text, fully available to screen readers
+- The flicker animation is disabled under prefers-reduced-motion via a
+  media query in the component's style block
+
+Component API:
+- children: the dark scene (any JSX)
+- beamRadius (default 170): beam size in px
+- className: container sizing/styling
+
+TypeScript, Tailwind CSS, zero dependencies.`,
+    codeLink: "https://github.com/mun7594/muntasir.lofistack.portfolio",
+    liveLink: "https://muntasir-lofistack-portfolio.vercel.app/components/flashlight-cursor",
+    accessibility:
+      "Keyboard users get full control: focusing turns the beam on at center, arrow keys steer it, Escape switches the lights out, all behind a visible focus ring. The scene content is real DOM text available to screen readers regardless of the visual darkness. The torch flicker disables under prefers-reduced-motion, and both lighting layers are pointer-events-none so nothing is ever blocked.",
+    relatedProps: [
+      {
+        name: "children",
+        type: "ReactNode",
+        default: "required",
+        description: "The dark scene being lit",
+      },
+      {
+        name: "beamRadius",
+        type: "number",
+        default: "170",
+        description: "Flashlight beam radius in pixels",
+      },
+      {
+        name: "className",
+        type: "string",
+        default: '""',
+        description: "Tailwind classes for container sizing",
+      },
+    ],
+    features: [
+      "Realistic beam with soft multi-stop falloff",
+      "Shadows stay faintly visible at the beam's edge",
+      "Warm amber core that flickers like a real torch",
+      "Lighting model (overlay hole), not a visibility mask",
+      "CSS-variable driven — zero React re-renders",
+      "Arrow-key beam steering for keyboard users",
+      "Escape key = lights out",
+      "Touch: drag to sweep the beam",
+      "Flicker disabled under prefers-reduced-motion",
+      "Always-visible interaction hint",
+      "Configurable beam radius",
+      "TypeScript support, zero dependencies",
+    ],
+  },
+  {
+    id: "28",
+    slug: "particle-trail-cursor",
+    name: "Particle Trail Cursor",
+    type: "interaction",
+    description: "Canvas particles follow the cursor and fade into a glowing trail of motion",
+    longDescription:
+      "A canvas-powered particle system where colorful sparks spawn along the cursor's path, drift with physics (velocity, friction, a gentle upward float), shrink, and fade — leaving a glowing trail of motion. Clicking fires a 26-particle burst explosion. Built on a self-managing requestAnimationFrame loop that starts when the first particle spawns and stops completely when the last one dies, so there is zero idle cost. The canvas is DPI-aware (crisp on retina), resizes with its container via ResizeObserver, and sits above the content as a pointer-events-none layer. Spawning is motion-gated (no particles when barely moving), works for mouse, touch and pen through Pointer Events, and disables entirely under prefers-reduced-motion.",
+    thumbnail: "",
+    createdDate: "2026-11-13",
+    week: 8,
+    componentNumber: 23,
+    category: "Interaction",
+    tags: ["Interactive", "Particles", "Canvas", "Cursor Effect", "Animation", "Creative"],
+    dependencies: "React 18+",
+    techStack: ["React", "TypeScript", "Tailwind CSS", "Canvas API"],
+    files: [
+      {
+        name: "ParticleTrailCursor.tsx",
+        language: "typescript",
+        content: `"use client";
+
+import { useEffect, useRef, useState, ReactNode } from "react";
+
+interface ParticleTrailCursorProps {
+  children: ReactNode;
+  colors?: string[]; // particle color palette
+  className?: string;
+}
+
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  size: number;
+  color: string;
+}
+
+export function ParticleTrailCursor({
+  children,
+  colors = ["#6366f1", "#ec4899", "#06b6d4", "#f59e0b"],
+  className = "",
+}: ParticleTrailCursorProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const particlesRef = useRef<Particle[]>([]);
+  const rafRef = useRef(0);
+  const runningRef = useRef(false);
+  const lastPosRef = useRef({ x: 0, y: 0 });
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  // Keep the canvas sized to the container (and crisp on retina screens)
+  useEffect(() => {
+    setReduceMotion(
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+
+    const container = containerRef.current;
+    const canvas = canvasRef.current;
+    if (!container || !canvas) return;
+
+    const resize = () => {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = container.clientWidth * dpr;
+      canvas.height = container.clientHeight * dpr;
+      canvas.getContext("2d")?.scale(dpr, dpr);
+    };
+
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(container);
+
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  const tick = () => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+
+    const dpr = window.devicePixelRatio || 1;
+    ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+
+    const particles = particlesRef.current;
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vx *= 0.96;
+      p.vy *= 0.96;
+      p.vy -= 0.015; // gentle upward float
+      p.life--;
+
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+
+      const t = p.life / p.maxLife;
+      ctx.globalAlpha = t;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * t, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // The loop stops itself when the last particle dies — zero idle cost
+    if (particles.length > 0) {
+      rafRef.current = requestAnimationFrame(tick);
+    } else {
+      runningRef.current = false;
+    }
+  };
+
+  const ensureLoop = () => {
+    if (!runningRef.current) {
+      runningRef.current = true;
+      rafRef.current = requestAnimationFrame(tick);
+    }
+  };
+
+  const spawn = (x: number, y: number, count: number, speed: number) => {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const velocity = 0.4 + Math.random() * speed;
+      particlesRef.current.push({
+        x,
+        y,
+        vx: Math.cos(angle) * velocity,
+        vy: Math.sin(angle) * velocity,
+        life: 30 + Math.random() * 25,
+        maxLife: 55,
+        size: 2 + Math.random() * 3.5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+      });
+    }
+    ensureLoop();
+  };
+
+  // pointermove covers mouse, touch and pen in one handler
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (reduceMotion) return;
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    // Skip spawning when barely moving — keeps the trail motion-based
+    const dist = Math.hypot(x - lastPosRef.current.x, y - lastPosRef.current.y);
+    lastPosRef.current = { x, y };
+    if (dist < 2) return;
+
+    spawn(x, y, 2, 1.4);
+  };
+
+  const handleClick = (e: React.MouseEvent) => {
+    if (reduceMotion) return;
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    // Burst explosion on click
+    spawn(e.clientX - rect.left, e.clientY - rect.top, 26, 4.5);
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      className={\`relative overflow-hidden \${className}\`}
+      onPointerMove={handlePointerMove}
+      onClick={handleClick}
+    >
+      {children}
+
+      {/* Particle layer */}
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full pointer-events-none z-30"
+      />
+    </div>
+  );
+}`,
+      },
+      {
+        name: "index.ts",
+        language: "typescript",
+        content: `export { ParticleTrailCursor } from './ParticleTrailCursor'`,
+      },
+    ],
+    prompt: `Create a particle trail cursor component in React — particles follow the
+cursor and gradually fade, creating a trail of motion:
+
+Core Effect:
+- Moving the pointer spawns small colorful particles along its path
+- Each particle drifts with physics: random outward velocity, friction
+  (vx/vy *= 0.96), and a gentle upward float (vy -= 0.015)
+- Particles shrink and fade as they age (alpha and radius both scale
+  with life/maxLife), then vanish
+- Clicking fires a burst: ~26 particles exploding outward at high speed
+- Particle colors drawn randomly from a configurable palette
+
+Canvas Particle System (performance-first):
+- A <canvas> overlays the content (absolute inset-0, pointer-events-none)
+  — DOM elements can't handle hundreds of particles; canvas can
+- DPI-aware: canvas.width/height multiplied by devicePixelRatio and the
+  context scaled so particles are crisp on retina screens
+- Resizes with its container via ResizeObserver
+- Self-managing requestAnimationFrame loop: it starts when the first
+  particle spawns and STOPS COMPLETELY when the last one dies — zero
+  idle cost when nothing is animating
+- Particles stored in a ref array, iterated backwards for safe splicing
+- ZERO React re-renders during the entire effect
+
+Spawning Rules:
+- onPointerMove covers mouse, touch AND pen in one handler
+- Motion-gated: no particles when the pointer moves less than 2px —
+  the trail reads as motion, not idle noise
+- 2 particles per move event (life 30–55 frames, size 2–5.5px)
+- Click burst: 26 particles with 4.5x speed
+
+Accessibility:
+- Purely decorative: the canvas is aria-hidden and pointer-events-none;
+  wrapped content keeps full semantics and interactivity
+- Completely disabled under prefers-reduced-motion — content renders
+  normally with no particles
+- Native cursor stays visible (this is a trail, not a cursor replacement)
+
+Component API:
+- children: the area content
+- colors (default indigo/pink/cyan/amber): particle palette
+- className: area sizing/styling
+
+TypeScript, Tailwind CSS, Canvas API, zero dependencies.`,
+    codeLink: "https://github.com/mun7594/muntasir.lofistack.portfolio",
+    liveLink: "https://muntasir-lofistack-portfolio.vercel.app/components/particle-trail-cursor",
+    accessibility:
+      "Purely decorative: the particle canvas is aria-hidden and pointer-events-none, so it never blocks clicks or appears to assistive technology, and the wrapped content keeps full semantics. The effect is completely disabled for prefers-reduced-motion users. The native cursor remains visible throughout — this augments rather than replaces it.",
+    relatedProps: [
+      {
+        name: "children",
+        type: "ReactNode",
+        default: "required",
+        description: "Content of the particle area",
+      },
+      {
+        name: "colors",
+        type: "string[]",
+        default: '["#6366f1", "#ec4899", "#06b6d4", "#f59e0b"]',
+        description: "Particle color palette",
+      },
+      {
+        name: "className",
+        type: "string",
+        default: '""',
+        description: "Tailwind classes for the area",
+      },
+    ],
+    features: [
+      "Colorful particle trail follows the cursor",
+      "Physics: velocity, friction, gentle upward float",
+      "Particles shrink and fade with age",
+      "Click fires a 26-particle burst explosion",
+      "Canvas-powered — hundreds of particles at 60fps",
+      "Self-sleeping rAF loop — zero idle cost",
+      "DPI-aware rendering, crisp on retina",
+      "Resizes with container (ResizeObserver)",
+      "Mouse, touch and pen via Pointer Events",
+      "Motion-gated spawning (no idle noise)",
+      "Disabled under prefers-reduced-motion",
+      "TypeScript support, zero dependencies",
+    ],
+  },
+  {
+    id: "29",
+    slug: "crosshair-cursor",
+    name: "Crosshair Cursor",
+    type: "interaction",
+    description: "Photography-style crosshair with live coordinates and camera focus-lock brackets",
+    longDescription:
+      "A minimal studio cursor for creative and photography sites: full-length horizontal and vertical hairlines intersect at the pointer, a center ring marks the exact spot, and a live monospace X·Y coordinate readout trails the cursor like a camera HUD. The lines and readout use mix-blend-difference so they stay visible over any photo or background. The transformation: hovering (or keyboard-focusing) any element marked data-crosshair-target snaps red camera focus brackets around it — the four corner brackets glide between subjects with a smooth transition and display the subject's label like a viewfinder. All hot-path movement runs through refs with zero React re-renders; the bracket frame uses state since it changes rarely.",
+    thumbnail: "",
+    createdDate: "2026-11-13",
+    week: 8,
+    componentNumber: 24,
+    category: "Interaction",
+    tags: ["Interactive", "Custom Cursor", "Crosshair", "Photography", "Camera", "Creative"],
+    dependencies: "React 18+",
+    techStack: ["React", "TypeScript", "Tailwind CSS", "CSS Blend Modes"],
+    files: [
+      {
+        name: "CrosshairCursor.tsx",
+        language: "typescript",
+        content: `"use client";
+
+import { useEffect, useRef, useState, ReactNode } from "react";
+
+interface CrosshairCursorProps {
+  children: ReactNode; // mark focusable subjects with data-crosshair-target="LABEL"
+  className?: string;
+}
+
+interface FocusFrame {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  label: string;
+}
+
+export function CrosshairCursor({
+  children,
+  className = "",
+}: CrosshairCursorProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const hLineRef = useRef<HTMLDivElement>(null);
+  const vLineRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const readoutRef = useRef<HTMLDivElement>(null);
+  const [frame, setFrame] = useState<FocusFrame | null>(null);
+  const [inside, setInside] = useState(false);
+  const [fine, setFine] = useState(false);
+
+  useEffect(() => {
+    setFine(window.matchMedia("(pointer: fine)").matches);
+  }, []);
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    if (vLineRef.current)
+      vLineRef.current.style.transform = \`translateX(\${x}px)\`;
+    if (hLineRef.current)
+      hLineRef.current.style.transform = \`translateY(\${y}px)\`;
+    if (ringRef.current)
+      ringRef.current.style.transform = \`translate(\${x}px, \${y}px) translate(-50%, -50%)\`;
+    if (readoutRef.current) {
+      readoutRef.current.style.transform = \`translate(\${x + 14}px, \${y + 14}px)\`;
+      readoutRef.current.textContent = \`X \${Math.round(x)} · Y \${Math.round(y)}\`;
+    }
+  };
+
+  const frameFor = (el: Element): FocusFrame | null => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return null;
+    const r = el.getBoundingClientRect();
+    return {
+      x: r.left - rect.left,
+      y: r.top - rect.top,
+      w: r.width,
+      h: r.height,
+      label: el.getAttribute("data-crosshair-target") || "FOCUS",
+    };
+  };
+
+  // Lock focus brackets onto any element marked data-crosshair-target
+  const handleMouseOver = (e: React.MouseEvent) => {
+    const target = (e.target as Element).closest("[data-crosshair-target]");
+    setFrame(target ? frameFor(target) : null);
+  };
+
+  // Keyboard parity: focusing a subject locks the brackets too
+  const handleFocusCapture = (e: React.FocusEvent) => {
+    const target = (e.target as Element).closest("[data-crosshair-target]");
+    if (target) setFrame(frameFor(target));
+  };
+
+  if (!fine) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className={\`relative overflow-hidden cursor-none [&_*]:cursor-none \${className}\`}
+      onMouseMove={handleMouseMove}
+      onMouseEnter={() => setInside(true)}
+      onMouseLeave={() => {
+        setInside(false);
+        setFrame(null);
+      }}
+      onMouseOver={handleMouseOver}
+      onFocusCapture={handleFocusCapture}
+      onBlurCapture={() => setFrame(null)}
+    >
+      {children}
+
+      {/* Crosshair lines — blend-difference stays visible on any background */}
+      <div
+        ref={hLineRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 w-full h-px bg-white mix-blend-difference z-30 transition-opacity duration-200"
+        style={{ opacity: inside ? 0.9 : 0 }}
+      />
+      <div
+        ref={vLineRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 h-full w-px bg-white mix-blend-difference z-30 transition-opacity duration-200"
+        style={{ opacity: inside ? 0.9 : 0 }}
+      />
+
+      {/* Center ring */}
+      <div
+        ref={ringRef}
+        aria-hidden="true"
+        className={\`pointer-events-none absolute left-0 top-0 rounded-full border bg-transparent z-30 transition-all duration-200 \${
+          frame ? "w-5 h-5 border-red-500" : "w-3 h-3 border-white mix-blend-difference"
+        }\`}
+        style={{ opacity: inside ? 1 : 0 }}
+      />
+
+      {/* Coordinate readout */}
+      <div
+        ref={readoutRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 font-mono text-[10px] text-white mix-blend-difference z-30 transition-opacity duration-200 whitespace-nowrap"
+        style={{ opacity: inside ? 0.9 : 0 }}
+      />
+
+      {/* Camera-style focus brackets around the hovered subject */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute z-30"
+        style={{
+          left: frame?.x ?? 0,
+          top: frame?.y ?? 0,
+          width: frame?.w ?? 0,
+          height: frame?.h ?? 0,
+          opacity: frame ? 1 : 0,
+          transition:
+            "left 0.25s cubic-bezier(0.22, 1, 0.36, 1), top 0.25s cubic-bezier(0.22, 1, 0.36, 1), width 0.25s cubic-bezier(0.22, 1, 0.36, 1), height 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease",
+        }}
+      >
+        <span className="absolute -top-px -left-px w-5 h-5 border-t-2 border-l-2 border-red-500" />
+        <span className="absolute -top-px -right-px w-5 h-5 border-t-2 border-r-2 border-red-500" />
+        <span className="absolute -bottom-px -left-px w-5 h-5 border-b-2 border-l-2 border-red-500" />
+        <span className="absolute -bottom-px -right-px w-5 h-5 border-b-2 border-r-2 border-red-500" />
+        <span className="absolute -top-6 left-0 font-mono text-[10px] font-bold text-red-500 tracking-widest">
+          ● {frame?.label}
+        </span>
+      </div>
+    </div>
+  );
+}`,
+      },
+      {
+        name: "index.ts",
+        language: "typescript",
+        content: `export { CrosshairCursor } from './CrosshairCursor'`,
+      },
+    ],
+    prompt: `Create a crosshair cursor component in React — a minimal photography-style
+crosshair with animated lines and camera focus-lock:
+
+Core Crosshair:
+- Full-length horizontal and vertical hairlines (1px) spanning the entire
+  container, intersecting exactly at the pointer
+- A small ring marks the center point
+- A live coordinate readout trails the cursor at +14px offset:
+  monospace "X 128 · Y 64", updated via textContent (no re-renders)
+- Lines, ring and readout use bg-white + mix-blend-difference so they stay
+  visible over ANY background — photos, gradients, dark or light
+- Everything fades in when the pointer enters and out when it leaves
+
+The Transformation (camera focus-lock):
+- Hovering any element marked data-crosshair-target="LABEL" snaps four
+  red corner brackets around that element's exact bounds — like a camera
+  locking focus on a subject
+- The bracket frame GLIDES between subjects (transition on left/top/
+  width/height with cubic-bezier(0.22, 1, 0.36, 1))
+- The subject's label shows above the frame: "● BEFORE" viewfinder-style
+- The center ring grows and turns red while locked
+- Detection via event delegation: closest("[data-crosshair-target]") in a
+  single onMouseOver handler
+
+Performance:
+- Line/ring/readout positions written per mousemove through refs —
+  ZERO React re-renders on the hot path
+- The bracket frame uses React state (changes rarely, animates via CSS)
+
+Keyboard & Device Parity:
+- onFocusCapture: keyboard-focusing a subject (tabIndex=0) locks the
+  brackets exactly like hover; blur releases them
+- Enabled only with matchMedia("(pointer: fine)") — touch devices render
+  the content untouched
+- All overlay layers are aria-hidden and pointer-events-none; subjects
+  keep their real semantics and alt text
+
+Component API:
+- children: any JSX; mark subjects with data-crosshair-target="LABEL"
+- className: container sizing/styling
+
+Demo: a dark studio with three photos/tiles labeled BEFORE / AFTER /
+STUDIO that the camera locks onto.
+
+TypeScript, Tailwind CSS, zero dependencies.`,
+    codeLink: "https://github.com/mun7594/muntasir.lofistack.portfolio",
+    liveLink: "https://muntasir-lofistack-portfolio.vercel.app/components/crosshair-cursor",
+    accessibility:
+      "Keyboard parity: Tab-focusing any marked subject locks the focus brackets exactly like hover, and blur releases them. All overlay layers (lines, ring, readout, brackets) are aria-hidden and pointer-events-none — they never block clicks or appear to screen readers, and subjects keep their real alt text and semantics. Touch devices get the untouched content with the system cursor.",
+    relatedProps: [
+      {
+        name: "children",
+        type: "ReactNode",
+        default: "required",
+        description: "Content; mark subjects with data-crosshair-target=\"LABEL\"",
+      },
+      {
+        name: "className",
+        type: "string",
+        default: '""',
+        description: "Tailwind classes for the container",
+      },
+    ],
+    features: [
+      "Full-length hairlines crossing at the pointer",
+      "Live X · Y coordinate readout (camera HUD style)",
+      "Blend-difference lines visible over any background",
+      "Red focus brackets lock onto hovered subjects",
+      "Brackets glide smoothly between subjects",
+      "Viewfinder label per subject (● BEFORE)",
+      "Center ring grows and turns red when locked",
+      "Keyboard focus locks brackets too (full parity)",
+      "Event delegation — no per-element wiring",
+      "Zero re-renders on the hot path (ref-driven)",
+      "Auto-disabled on touch devices",
+      "TypeScript support, zero dependencies",
+    ],
+  },
+  {
+    id: "30",
+    slug: "text-label-cursor",
+    name: "Text Label Cursor",
+    type: "interaction",
+    description: "A cursor pill that shows contextual text, icon and color per hovered element",
+    longDescription:
+      "A contextual cursor that communicates the KIND of action available, not just that one exists: hovering any element shows a pill badge carrying that element's label, a matching icon and a color that encodes the action type — red with ▶ for play, green with ↗ for open, indigo with ‹ › for prev/next, dark with → by default. Labels swap with a slide-up animation keyed to the text, so each change replays cleanly, and the pill tilts into the direction of cursor travel. Everything is declared with simple data-label and data-label-variant attributes and detected via event delegation, so any number of targets work with zero wiring. Over plain areas only a small blend-difference dot shows. Keyboard users get full parity: focusing a target shows its label with the pill parked beside the element.",
+    thumbnail: "",
+    createdDate: "2026-11-13",
+    week: 8,
+    componentNumber: 25,
+    category: "Interaction",
+    tags: ["Interactive", "Custom Cursor", "Labels", "Contextual", "Micro-interaction", "Agency-style"],
+    dependencies: "React 18+",
+    techStack: ["React", "TypeScript", "Tailwind CSS"],
+    files: [
+      {
+        name: "TextLabelCursor.tsx",
+        language: "typescript",
+        content: `"use client";
+
+import { useEffect, useRef, useState, ReactNode } from "react";
+
+type LabelVariant = "default" | "play" | "open" | "next" | "prev";
+
+interface TextLabelCursorProps {
+  children: ReactNode; // mark elements with data-label="Text" and optional data-label-variant
+  className?: string;
+}
+
+// Each variant gets its own color and icon, so the cursor communicates
+// the KIND of action, not just the words
+const VARIANTS: Record<LabelVariant, { bg: string; icon: string }> = {
+  default: { bg: "bg-gray-900", icon: "→" },
+  play: { bg: "bg-red-600", icon: "▶" },
+  open: { bg: "bg-emerald-600", icon: "↗" },
+  next: { bg: "bg-indigo-600", icon: "›" },
+  prev: { bg: "bg-indigo-600", icon: "‹" },
+};
+
+export function TextLabelCursor({
+  children,
+  className = "",
+}: TextLabelCursorProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLDivElement>(null);
+  const dotRef = useRef<HTMLDivElement>(null);
+  const lastXRef = useRef(0);
+  const [label, setLabel] = useState<string | null>(null);
+  const [variant, setVariant] = useState<LabelVariant>("default");
+  const [fine, setFine] = useState(false);
+
+  useEffect(() => {
+    setFine(window.matchMedia("(pointer: fine)").matches);
+  }, []);
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    const pill = pillRef.current;
+    if (!rect || !pill) return;
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    // Tilt into the direction of travel for a little life
+    const dx = e.clientX - lastXRef.current;
+    lastXRef.current = e.clientX;
+    const tilt = Math.max(-8, Math.min(8, dx * 0.5));
+
+    pill.style.transform = \`translate(\${x}px, \${y}px) translate(16px, 16px) rotate(\${tilt}deg)\`;
+
+    if (dotRef.current) {
+      dotRef.current.style.transform = \`translate(\${x}px, \${y}px) translate(-50%, -50%)\`;
+      dotRef.current.style.opacity = "1";
+    }
+  };
+
+  // Event delegation — any descendant can declare its own label
+  const handleMouseOver = (e: React.MouseEvent) => {
+    const target = (e.target as Element).closest("[data-label]");
+    if (target) {
+      setLabel(target.getAttribute("data-label"));
+      setVariant(
+        (target.getAttribute("data-label-variant") as LabelVariant) || "default"
+      );
+    } else {
+      setLabel(null);
+    }
+  };
+
+  // Keyboard parity: focusing a labelled element shows its label too
+  const handleFocusCapture = (e: React.FocusEvent) => {
+    const target = (e.target as Element).closest("[data-label]");
+    if (!target) return;
+    setLabel(target.getAttribute("data-label"));
+    setVariant(
+      (target.getAttribute("data-label-variant") as LabelVariant) || "default"
+    );
+
+    // Park the pill next to the focused element for keyboard users
+    const rect = containerRef.current?.getBoundingClientRect();
+    const r = target.getBoundingClientRect();
+    const pill = pillRef.current;
+    if (rect && pill) {
+      pill.style.transform = \`translate(\${r.right - rect.left - 40}px, \${
+        r.bottom - rect.top - 44
+      }px) rotate(0deg)\`;
+    }
+  };
+
+  if (!fine) {
+    return <div className={className}>{children}</div>;
+  }
+
+  const v = VARIANTS[variant];
+
+  return (
+    <div
+      ref={containerRef}
+      className={\`relative overflow-hidden cursor-none [&_*]:cursor-none \${className}\`}
+      onMouseMove={handleMouseMove}
+      onMouseOver={handleMouseOver}
+      onMouseLeave={() => {
+        setLabel(null);
+        if (dotRef.current) dotRef.current.style.opacity = "0";
+      }}
+      onFocusCapture={handleFocusCapture}
+      onBlurCapture={() => setLabel(null)}
+    >
+      <style>{\`
+        @keyframes labelSlideUp {
+          from { opacity: 0; transform: translateY(8px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+      \`}</style>
+
+      {children}
+
+      {/* Dot marking the true pointer position */}
+      <div
+        ref={dotRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 z-40 w-2.5 h-2.5 rounded-full bg-white mix-blend-difference opacity-0"
+        style={{ transition: "opacity 0.2s ease" }}
+      />
+
+      {/* The contextual pill */}
+      <div
+        ref={pillRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 z-40"
+        style={{
+          transition: "transform 0.14s cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
+      >
+        <div
+          className={\`flex items-center gap-2 px-4 py-2 rounded-full text-white shadow-xl whitespace-nowrap origin-top-left \${v.bg}\`}
+          style={{
+            opacity: label ? 1 : 0,
+            scale: label ? "1" : "0.6",
+            transition: "opacity 0.18s ease, scale 0.18s ease, background-color 0.25s ease",
+          }}
+        >
+          <span key={\`\${variant}-icon\`} className="text-xs leading-none">
+            {v.icon}
+          </span>
+          {/* key forces the slide-up animation to replay on every label change */}
+          <span
+            key={label ?? "empty"}
+            className="text-xs font-bold tracking-wide leading-none"
+            style={{ animation: "labelSlideUp 0.22s ease" }}
+          >
+            {label ?? ""}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}`,
+      },
+      {
+        name: "index.ts",
+        language: "typescript",
+        content: `export { TextLabelCursor } from './TextLabelCursor'`,
+      },
+    ],
+    prompt: `Create a text label cursor component in React — the cursor displays
+contextual text like "View Project", "Play", "Next" or "Open" depending
+on the hovered element:
+
+Core Effect:
+- Over plain areas: only a small dot (blend-difference so it shows on any
+  background)
+- Over a labelled element: a PILL badge appears beside the cursor carrying
+  that element's text, an icon, and a color encoding the action TYPE
+- The pill tilts into the direction of cursor travel:
+  tilt = clamp(deltaX * 0.5, ±8°)
+- Pill scales from 0.6 and fades in; it collapses again when leaving
+
+Typed Variants (color + icon per action kind):
+- default → dark gray pill with "→"
+- play    → red pill with "▶"
+- open    → emerald pill with "↗"
+- next    → indigo pill with "›"
+- prev    → indigo pill with "‹"
+The variant map lives in one object so adding types is a one-line change.
+
+Label Swapping Animation:
+- When moving between targets, the text replays a slide-up keyframe
+  (opacity 0 + translateY(8px) → normal, 0.22s) by setting React's key
+  to the label string — the element remounts, so the animation retriggers
+  on every change instead of the text just snapping
+- The pill background color transitions smoothly between variants
+
+Declarative API (event delegation):
+- Targets declare themselves with attributes:
+  data-label="View Project" data-label-variant="play"
+- A single onMouseOver handler uses closest("[data-label]") — no
+  per-element listeners, works with any number of targets
+- Label/variant live in React state (change rarely); pill position and
+  the dot are written through refs — ZERO re-renders on the hot path
+
+Keyboard & Device Parity:
+- onFocusCapture: Tab-focusing a target shows its label and PARKS the pill
+  beside that element (bottom-right corner), so keyboard users see the
+  same contextual information
+- Enabled only with matchMedia("(pointer: fine)") — touch devices render
+  children untouched
+- Pill and dot are aria-hidden and pointer-events-none; targets keep
+  their real semantics, alt text and focus rings
+
+Component API:
+- children: any JSX with data-label / data-label-variant attributes
+- className: container styling
+
+Demo: a project image (View Project), a showreel tile (Play Showreel, red),
+a deployment tile (Open Live Site, green), and a prev/next pager.
+
+TypeScript, Tailwind CSS, zero dependencies.`,
+    codeLink: "https://github.com/mun7594/muntasir.lofistack.portfolio",
+    liveLink: "https://muntasir-lofistack-portfolio.vercel.app/components/text-label-cursor",
+    accessibility:
+      "Keyboard parity: Tab-focusing any labelled target shows its label with the pill parked beside that element, so keyboard users receive the same contextual cue as mouse users. The pill and dot are aria-hidden and pointer-events-none — never blocking clicks or reaching screen readers — while targets keep their real semantics, alt text and visible focus rings. Touch devices get the untouched content.",
+    relatedProps: [
+      {
+        name: "children",
+        type: "ReactNode",
+        default: "required",
+        description: "Content; mark targets with data-label and data-label-variant",
+      },
+      {
+        name: "className",
+        type: "string",
+        default: '""',
+        description: "Tailwind classes for the container",
+      },
+    ],
+    features: [
+      "Pill cursor shows contextual text per element",
+      "Typed variants: play, open, next, prev, default",
+      "Each variant has its own color AND icon",
+      "Labels slide up when swapping between targets",
+      "Pill tilts into the direction of travel",
+      "Declarative data-label API — no per-element wiring",
+      "Event delegation scales to any number of targets",
+      "Plain dot over non-interactive areas",
+      "Keyboard focus parks the pill beside the element",
+      "Zero re-renders on the hot path (ref-driven)",
+      "Auto-disabled on touch devices",
+      "TypeScript support, zero dependencies",
+    ],
+  },
+  {
+    id: "31",
+    slug: "blob-cursor",
+    name: "Blob Cursor",
+    type: "interaction",
+    description: "A soft metaball blob follows the mouse, morphing its shape and wrapping around elements",
+    longDescription:
+      "A liquid metaball cursor built from three blobs that trail the mouse at different lag rates and are fused into one organic mass by an SVG gooey filter (feGaussianBlur + an alpha-threshold feColorMatrix). Move fast and the blobs stretch apart into a comet-like smear; slow down and they melt back together. The shape is never a circle — an infinite keyframe animation morphs the border-radius through organic asymmetric forms. The interaction twist: hovering any element marked data-blob-target makes the lead blob read that element's measured size and computed border-radius, then morph to wrap around it (square, pill or rounded) while the trailing blobs fade away. All motion is ref-driven with zero React re-renders, and the effect disables itself on touch and for reduced-motion users.",
+    thumbnail: "",
+    createdDate: "2026-11-13",
+    week: 8,
+    componentNumber: 26,
+    category: "Interaction",
+    tags: ["Interactive", "Custom Cursor", "Metaballs", "Gooey", "Morphing", "SVG Filter"],
+    dependencies: "React 18+",
+    techStack: ["React", "TypeScript", "Tailwind CSS", "SVG Filters"],
+    files: [
+      {
+        name: "BlobCursor.tsx",
+        language: "typescript",
+        content: `"use client";
+
+import { useEffect, useId, useRef, useState, ReactNode } from "react";
+
+interface BlobCursorProps {
+  children: ReactNode; // mark elements with data-blob-target to make the blob conform
+  color?: string;
+  className?: string;
+}
+
+// Each blob trails with its own lag, so they stretch apart when you move
+// fast and merge back into one mass when you slow down
+const BLOBS = [
+  { size: 46, lag: 0.22 },
+  { size: 34, lag: 0.14 },
+  { size: 24, lag: 0.09 },
+];
+
+export function BlobCursor({
+  children,
+  color = "#6366f1",
+  className = "",
+}: BlobCursorProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const blobRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const targetRef = useRef({ x: 0, y: 0 });
+  const posRefs = useRef(BLOBS.map(() => ({ x: 0, y: 0 })));
+  const rafRef = useRef(0);
+  const runningRef = useRef(false);
+  const conformRef = useRef<{ w: number; h: number; r: number } | null>(null);
+  const [enabled, setEnabled] = useState(false);
+  // useId can contain ":" which breaks url(#...) — strip to safe chars
+  const filterId = \`goo-\${useId().replace(/[^a-zA-Z0-9]/g, "")}\`;
+
+  useEffect(() => {
+    setEnabled(
+      window.matchMedia("(pointer: fine)").matches &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+    return () => cancelAnimationFrame(rafRef.current);
+  }, []);
+
+  const loop = () => {
+    const target = targetRef.current;
+    const conform = conformRef.current;
+
+    BLOBS.forEach((blob, i) => {
+      const el = blobRefs.current[i];
+      if (!el) return;
+      const pos = posRefs.current[i];
+      pos.x += (target.x - pos.x) * blob.lag;
+      pos.y += (target.y - pos.y) * blob.lag;
+
+      if (conform && i === 0) {
+        // Lead blob conforms to the hovered element's shape
+        el.style.width = \`\${conform.w}px\`;
+        el.style.height = \`\${conform.h}px\`;
+        el.style.borderRadius = \`\${conform.r}px\`;
+      } else {
+        el.style.width = \`\${blob.size}px\`;
+        el.style.height = \`\${blob.size}px\`;
+        el.style.borderRadius = "";
+      }
+
+      el.style.transform = \`translate(\${pos.x}px, \${pos.y}px) translate(-50%, -50%)\`;
+      // Trailing blobs hide while conforming so the shape stays clean
+      el.style.opacity = conform && i > 0 ? "0" : "1";
+    });
+
+    rafRef.current = requestAnimationFrame(loop);
+  };
+
+  const start = (x: number, y: number) => {
+    targetRef.current = { x, y };
+    posRefs.current.forEach((p) => {
+      p.x = x;
+      p.y = y;
+    });
+    blobRefs.current.forEach((el) => el && (el.style.opacity = "1"));
+    if (!runningRef.current) {
+      runningRef.current = true;
+      rafRef.current = requestAnimationFrame(loop);
+    }
+  };
+
+  const local = (e: React.MouseEvent) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return { x: 0, y: 0 };
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  };
+
+  const handleMouseEnter = (e: React.MouseEvent) => {
+    const { x, y } = local(e);
+    start(x, y);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    targetRef.current = local(e);
+  };
+
+  // Hovering a marked element makes the lead blob morph into its shape
+  const handleMouseOver = (e: React.MouseEvent) => {
+    const target = (e.target as Element).closest("[data-blob-target]");
+    if (!target) {
+      conformRef.current = null;
+      return;
+    }
+    const r = target.getBoundingClientRect();
+    const radius = parseFloat(getComputedStyle(target).borderRadius) || 16;
+    conformRef.current = { w: r.width, h: r.height, r: radius };
+    // Snap the blob to the element's center
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (rect) {
+      targetRef.current = {
+        x: r.left - rect.left + r.width / 2,
+        y: r.top - rect.top + r.height / 2,
+      };
+    }
+  };
+
+  const handleMouseLeave = () => {
+    runningRef.current = false;
+    cancelAnimationFrame(rafRef.current);
+    conformRef.current = null;
+    blobRefs.current.forEach((el) => el && (el.style.opacity = "0"));
+  };
+
+  if (!enabled) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className={\`relative overflow-hidden cursor-none [&_*]:cursor-none \${className}\`}
+      onMouseEnter={handleMouseEnter}
+      onMouseMove={handleMouseMove}
+      onMouseOver={handleMouseOver}
+      onMouseLeave={handleMouseLeave}
+    >
+      <style>{\`
+        @keyframes blobMorph {
+          0%, 100% { border-radius: 60% 40% 55% 45% / 45% 55% 40% 60%; }
+          25% { border-radius: 45% 55% 40% 60% / 60% 40% 55% 45%; }
+          50% { border-radius: 55% 45% 60% 40% / 40% 60% 45% 55%; }
+          75% { border-radius: 40% 60% 45% 55% / 55% 45% 60% 40%; }
+        }
+        .blob-shape { animation: blobMorph 7s ease-in-out infinite; }
+      \`}</style>
+
+      {/* Gooey filter: blur + alpha threshold fuses overlapping blobs
+          into one organic metaball mass */}
+      <svg className="absolute w-0 h-0" aria-hidden="true" focusable="false">
+        <defs>
+          <filter id={filterId}>
+            <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="blur" />
+            <feColorMatrix
+              in="blur"
+              type="matrix"
+              values="1 0 0 0 0
+                      0 1 0 0 0
+                      0 0 1 0 0
+                      0 0 0 20 -9"
+            />
+          </filter>
+        </defs>
+      </svg>
+
+      {children}
+
+      {/* Blob layer — all blobs share one filter so they merge */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-40"
+        style={{ filter: \`url(#\${filterId})\` }}
+      >
+        {BLOBS.map((blob, i) => (
+          <div
+            key={i}
+            ref={(el) => {
+              blobRefs.current[i] = el;
+            }}
+            className="blob-shape absolute left-0 top-0 opacity-0"
+            style={{
+              width: blob.size,
+              height: blob.size,
+              backgroundColor: color,
+              transition:
+                "width 0.35s cubic-bezier(0.22, 1, 0.36, 1), height 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.35s ease, opacity 0.25s ease",
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}`,
+      },
+      {
+        name: "index.ts",
+        language: "typescript",
+        content: `export { BlobCursor } from './BlobCursor'`,
+      },
+    ],
+    prompt: `Create a blob cursor component in React — a soft blob follows the mouse,
+morphing its shape as it moves and interacts with elements:
+
+Core Effect (metaballs, not one circle):
+- THREE blobs of different sizes (46/34/24px) follow the mouse, each with
+  its own lag factor (0.22 / 0.14 / 0.09) via lerp:
+  pos += (target - pos) * lag
+- Because they trail at different rates, fast movement STRETCHES them
+  apart into a comet-like smear; slowing down lets them MERGE back into
+  one mass
+- The merging is real: all three sit inside one container with an SVG
+  gooey filter applied —
+  feGaussianBlur stdDeviation 8, then feColorMatrix with alpha row
+  "0 0 0 20 -9" to threshold the blur back into sharp edges. Overlapping
+  blurred edges fuse into a single organic metaball silhouette.
+
+Constant Shape Morphing:
+- The blobs are NEVER circles: an infinite 7s keyframe animation cycles
+  border-radius through organic asymmetric values like
+  "60% 40% 55% 45% / 45% 55% 40% 60%" so the mass breathes and wobbles
+
+The Interaction Morph:
+- Hovering any element marked data-blob-target makes the LEAD blob read
+  that element's measured width/height and its COMPUTED border-radius,
+  then morph to wrap exactly around it (0.35s spring-ish transition)
+- The blob also snaps to the element's center, and the two trailing blobs
+  fade out so the wrapped shape stays clean
+- Works with any shape: square cards, pills (rounded-full), rounded boxes
+- Detection via event delegation with closest("[data-blob-target]")
+
+Performance & Safety:
+- rAF loop starts on mouseenter, stops on mouseleave, cleaned up on unmount
+- Blob positions written directly through refs — ZERO React re-renders
+- Unique SVG filter id per instance via useId (strip ":" so url(#id) is
+  valid) — multiple instances can coexist
+- Blobs teleport to the entry point so they never fly in from a corner
+
+Device & Accessibility:
+- Enabled only with pointer: fine AND NOT prefers-reduced-motion
+- Blob layer is aria-hidden and pointer-events-none — purely decorative
+- Wrapped content keeps full semantics and interactivity
+
+Component API:
+- children: any JSX; mark elements with data-blob-target
+- color (default indigo #6366f1)
+- className: container styling
+
+TypeScript, Tailwind CSS, zero dependencies.`,
+    codeLink: "https://github.com/mun7594/muntasir.lofistack.portfolio",
+    liveLink: "https://muntasir-lofistack-portfolio.vercel.app/components/blob-cursor",
+    accessibility:
+      "Purely decorative: the blob layer is aria-hidden and pointer-events-none, so it never intercepts clicks or reaches assistive technology, and wrapped content keeps full semantics and interactivity. The effect disables itself entirely for prefers-reduced-motion users and on touch devices, both of which get the untouched content with the system cursor.",
+    relatedProps: [
+      {
+        name: "children",
+        type: "ReactNode",
+        default: "required",
+        description: "Content; mark elements with data-blob-target to be wrapped",
+      },
+      {
+        name: "color",
+        type: "string",
+        default: '"#6366f1"',
+        description: "Blob color (any CSS color)",
+      },
+      {
+        name: "className",
+        type: "string",
+        default: '""',
+        description: "Tailwind classes for the container",
+      },
+    ],
+    features: [
+      "Three metaballs fused by an SVG gooey filter",
+      "Blobs stretch apart at speed, merge when slow",
+      "Never a circle — organic border-radius morphing",
+      "Wraps around hovered elements, matching their radius",
+      "Reads each target's computed border-radius",
+      "Works with squares, pills and rounded cards",
+      "Event delegation — no per-element wiring",
+      "rAF loop sleeps when the cursor leaves",
+      "Zero React re-renders (ref-driven lerp)",
+      "Unique filter id — multiple instances per page",
+      "Disabled on touch and for reduced motion",
+      "TypeScript support, zero dependencies",
+    ],
+  },
+  {
+    id: "32",
+    slug: "directional-cursor",
+    name: "Directional Cursor",
+    type: "interaction",
+    description: "A cursor arrow that rotates to point wherever each zone navigates",
+    longDescription:
+      "A direction-aware cursor: each zone declares where it leads with a data-direction attribute (left, right, up, down, or any arbitrary angle), and the cursor arrow smoothly rotates to point that way. The key detail is shortest-path rotation — the component tracks an accumulated angle and normalises every delta into the -180°..180° range, so sweeping from 'left' to 'right' turns 180° the short way instead of spinning 270° backwards, and repeated turns keep accumulating naturally instead of snapping. Over neutral areas the ring collapses into a small blend-difference dot; entering a zone pops it back with a spring. Keyboard users get parity — focusing a zone points the arrow and parks the ring on that zone. Rotation and position are written through refs with zero React re-renders.",
+    thumbnail: "",
+    createdDate: "2026-11-13",
+    week: 8,
+    componentNumber: 27,
+    category: "Interaction",
+    tags: ["Interactive", "Custom Cursor", "Direction", "Navigation", "Arrow", "Micro-interaction"],
+    dependencies: "React 18+",
+    techStack: ["React", "TypeScript", "Tailwind CSS"],
+    files: [
+      {
+        name: "DirectionalCursor.tsx",
+        language: "typescript",
+        content: `"use client";
+
+import { useEffect, useRef, useState, ReactNode } from "react";
+
+interface DirectionalCursorProps {
+  children: ReactNode; // mark zones with data-direction="left|right|up|down|<deg>"
+  className?: string;
+}
+
+const NAMED: Record<string, number> = {
+  right: 0,
+  down: 90,
+  left: 180,
+  up: 270,
+};
+
+export function DirectionalCursor({
+  children,
+  className = "",
+}: DirectionalCursorProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const arrowRef = useRef<HTMLDivElement>(null);
+  const dotRef = useRef<HTMLDivElement>(null);
+  // Accumulated angle so the arrow always turns the SHORT way round
+  const angleRef = useRef(0);
+  const [active, setActive] = useState(false);
+  const [fine, setFine] = useState(false);
+
+  useEffect(() => {
+    setFine(window.matchMedia("(pointer: fine)").matches);
+  }, []);
+
+  const place = (x: number, y: number) => {
+    if (ringRef.current) {
+      ringRef.current.style.transform = \`translate(\${x}px, \${y}px) translate(-50%, -50%)\`;
+    }
+    if (dotRef.current) {
+      dotRef.current.style.transform = \`translate(\${x}px, \${y}px) translate(-50%, -50%)\`;
+    }
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    place(e.clientX - rect.left, e.clientY - rect.top);
+    if (ringRef.current) ringRef.current.style.opacity = "1";
+    if (dotRef.current) dotRef.current.style.opacity = "1";
+  };
+
+  // Rotate to \`deg\` along the shortest path, accumulating turns so the
+  // arrow never spins 270° when 90° would do
+  const pointTo = (deg: number) => {
+    const current = angleRef.current;
+    let delta = ((deg - current) % 360 + 540) % 360 - 180;
+    angleRef.current = current + delta;
+    if (arrowRef.current) {
+      arrowRef.current.style.transform = \`rotate(\${angleRef.current}deg)\`;
+    }
+  };
+
+  const applyZone = (el: Element | null) => {
+    if (!el) {
+      setActive(false);
+      return;
+    }
+    const raw = el.getAttribute("data-direction") || "right";
+    const deg = raw in NAMED ? NAMED[raw] : parseFloat(raw) || 0;
+    pointTo(deg);
+    setActive(true);
+  };
+
+  const handleMouseOver = (e: React.MouseEvent) => {
+    applyZone((e.target as Element).closest("[data-direction]"));
+  };
+
+  // Keyboard parity: focusing a zone points the arrow and parks it there
+  const handleFocusCapture = (e: React.FocusEvent) => {
+    const target = (e.target as Element).closest("[data-direction]");
+    if (!target) return;
+    applyZone(target);
+    const rect = containerRef.current?.getBoundingClientRect();
+    const r = target.getBoundingClientRect();
+    if (rect) {
+      place(
+        r.left - rect.left + r.width / 2,
+        r.top - rect.top + r.height / 2
+      );
+      if (ringRef.current) ringRef.current.style.opacity = "1";
+    }
+  };
+
+  const hide = () => {
+    setActive(false);
+    if (ringRef.current) ringRef.current.style.opacity = "0";
+    if (dotRef.current) dotRef.current.style.opacity = "0";
+  };
+
+  if (!fine) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className={\`relative overflow-hidden cursor-none [&_*]:cursor-none \${className}\`}
+      onMouseMove={handleMouseMove}
+      onMouseOver={handleMouseOver}
+      onMouseLeave={hide}
+      onFocusCapture={handleFocusCapture}
+      onBlurCapture={hide}
+    >
+      {children}
+
+      {/* Small dot — shown when no direction zone is active */}
+      <div
+        ref={dotRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 z-40 w-2.5 h-2.5 rounded-full bg-white mix-blend-difference"
+        style={{
+          opacity: 0,
+          scale: active ? "0" : "1",
+          transition: "opacity 0.2s ease, scale 0.2s ease",
+        }}
+      />
+
+      {/* Direction ring with the rotating arrow */}
+      <div
+        ref={ringRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 z-40 w-16 h-16 rounded-full bg-gray-900 flex items-center justify-center shadow-xl"
+        style={{
+          opacity: 0,
+          scale: active ? "1" : "0",
+          transition: "opacity 0.2s ease, scale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1)",
+        }}
+      >
+        <div
+          ref={arrowRef}
+          className="flex items-center justify-center"
+          style={{
+            transition: "transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)",
+          }}
+        >
+          <svg
+            className="w-6 h-6 text-white"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <line x1="4" y1="12" x2="19" y2="12" />
+            <polyline points="13 6 19 12 13 18" />
+          </svg>
+        </div>
+      </div>
+    </div>
+  );
+}`,
+      },
+      {
+        name: "index.ts",
+        language: "typescript",
+        content: `export { DirectionalCursor } from './DirectionalCursor'`,
+      },
+    ],
+    prompt: `Create a directional cursor component in React — the cursor shows an arrow
+pointing in the direction each section navigates (left, right, down, etc.):
+
+Core Effect:
+- Over a neutral area: a small dot (blend-difference, visible on any
+  background)
+- Over a zone marked data-direction: the dot collapses and a dark circular
+  ring (64px) pops in with a spring, containing an arrow rotated to point
+  in that zone's direction
+- Zones declare direction declaratively:
+  data-direction="left" | "right" | "up" | "down" | any number of degrees
+  (e.g. "-45" for a diagonal)
+- Named directions map to degrees: right 0, down 90, left 180, up 270
+
+THE KEY DETAIL — shortest-path rotation:
+- Naive rotation makes the arrow spin the long way (e.g. 270° backwards
+  instead of 90° forwards) when crossing the 0/360 boundary
+- Fix: keep an ACCUMULATED angle in a ref and normalise each delta into
+  -180..180 before adding it:
+    delta = ((target - current) % 360 + 540) % 360 - 180
+    accumulated += delta
+- Apply the accumulated value (which may exceed 360 or go negative) —
+  the arrow then always turns the short way AND repeated turns keep
+  winding naturally instead of snapping back
+
+Detection & Performance:
+- Event delegation: one onMouseOver handler with
+  closest("[data-direction]") — unlimited zones, zero per-element wiring
+- Ring/dot position and arrow rotation written through refs —
+  ZERO React re-renders on the hot path (only the active boolean is state)
+- Rotation transition: 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  ring scale-in uses an overshoot curve cubic-bezier(0.34, 1.56, 0.64, 1)
+
+Keyboard & Device Parity:
+- onFocusCapture: Tab-focusing a zone points the arrow AND parks the ring
+  at that zone's center, so keyboard users get the same directional cue
+- Enabled only with matchMedia("(pointer: fine)") — touch devices render
+  children untouched
+- Ring, arrow and dot are aria-hidden and pointer-events-none; zones keep
+  real semantics and visible focus rings
+
+Component API:
+- children: any JSX with data-direction attributes
+- className: container styling
+
+Demo: a prev/next slider split, a "scroll down" band, a "back to top" zone,
+a diagonal (-45°) zone, and a neutral area showing just the dot.
+
+TypeScript, Tailwind CSS, zero dependencies.`,
+    codeLink: "https://github.com/mun7594/muntasir.lofistack.portfolio",
+    liveLink: "https://muntasir-lofistack-portfolio.vercel.app/components/directional-cursor",
+    accessibility:
+      "Keyboard parity: Tab-focusing any zone points the arrow and parks the ring on that zone, so keyboard users receive the same directional cue as mouse users, with visible focus rings on every zone. The ring, arrow and dot are aria-hidden and pointer-events-none — never blocking clicks or reaching screen readers — and zones keep their real semantics. Touch devices get the untouched content.",
+    relatedProps: [
+      {
+        name: "children",
+        type: "ReactNode",
+        default: "required",
+        description: "Content; mark zones with data-direction",
+      },
+      {
+        name: "className",
+        type: "string",
+        default: '""',
+        description: "Tailwind classes for the container",
+      },
+    ],
+    features: [
+      "Arrow rotates to each zone's navigation direction",
+      "Shortest-path rotation — never spins the long way",
+      "Accumulated angle keeps repeated turns natural",
+      "Named directions (left/right/up/down) or any angle",
+      "Ring pops in with a spring overshoot",
+      "Plain dot over neutral areas",
+      "Declarative data-direction API",
+      "Event delegation — unlimited zones, zero wiring",
+      "Keyboard focus points and parks the ring",
+      "Zero re-renders on the hot path (ref-driven)",
+      "Auto-disabled on touch devices",
+      "TypeScript support, zero dependencies",
+    ],
+  },
+  {
+    id: "33",
+    slug: "click-ripple-cursor",
+    name: "Click Ripple Cursor",
+    type: "interaction",
+    description: "Clicking fires expanding ripple rings — hold to charge a bigger wave",
+    longDescription:
+      "Tactile click feedback with a twist: every click spawns an expanding ring plus a delayed, thinner echo ring that both fade as they grow. Holding the pointer down starts a visible charging ring under the cursor, and the release wave is sized by how long you held — a quick tap gives a small ripple, a one-second hold releases a wave more than three times larger. Rapid clicking stacks unlimited concurrent ripples, each one removing itself from React state via its own onAnimationEnd callback, so there are no timers to track and no leaks. Pointer Events mean mouse, touch and pen all work, keyboard users fire a ripple from the center of the focused element with Enter or Space, and the whole effect disables under prefers-reduced-motion.",
+    thumbnail: "",
+    createdDate: "2026-11-13",
+    week: 8,
+    componentNumber: 28,
+    category: "Interaction",
+    tags: ["Interactive", "Ripple", "Click Feedback", "Animation", "Micro-interaction", "Waves"],
+    dependencies: "React 18+",
+    techStack: ["React", "TypeScript", "Tailwind CSS", "Pointer Events"],
+    files: [
+      {
+        name: "ClickRippleCursor.tsx",
+        language: "typescript",
+        content: `"use client";
+
+import { useEffect, useRef, useState, ReactNode } from "react";
+
+interface ClickRippleCursorProps {
+  children: ReactNode;
+  color?: string; // ripple ring color
+  className?: string;
+}
+
+interface Ripple {
+  id: number;
+  x: number;
+  y: number;
+  size: number;
+}
+
+export function ClickRippleCursor({
+  children,
+  color = "#6366f1",
+  className = "",
+}: ClickRippleCursorProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const chargeRef = useRef<HTMLDivElement>(null);
+  const pressStartRef = useRef(0);
+  const idRef = useRef(0);
+  const [ripples, setRipples] = useState<Ripple[]>([]);
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    setReduceMotion(
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }, []);
+
+  const local = (clientX: number, clientY: number) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return null;
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  };
+
+  const spawn = (x: number, y: number, size: number) => {
+    const id = idRef.current++;
+    setRipples((prev) => [...prev, { id, x, y, size }]);
+  };
+
+  // Press starts a charging ring that grows under the cursor
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (reduceMotion) return;
+    const p = local(e.clientX, e.clientY);
+    if (!p) return;
+    pressStartRef.current = performance.now();
+
+    const charge = chargeRef.current;
+    if (charge) {
+      charge.style.transform = \`translate(\${p.x}px, \${p.y}px) translate(-50%, -50%) scale(0.2)\`;
+      charge.style.opacity = "0.9";
+      // Force a reflow so the transition runs from the small scale
+      void charge.offsetWidth;
+      charge.style.transform = \`translate(\${p.x}px, \${p.y}px) translate(-50%, -50%) scale(1)\`;
+    }
+  };
+
+  // Release fires a wave sized by how long the press was held
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (reduceMotion) return;
+    const p = local(e.clientX, e.clientY);
+    const charge = chargeRef.current;
+    if (charge) charge.style.opacity = "0";
+    if (!p) return;
+
+    const held = performance.now() - pressStartRef.current;
+    const size = Math.min(140 + held * 0.45, 460);
+    spawn(p.x, p.y, size);
+  };
+
+  // Keyboard: Enter/Space ripples from the center of the focused element
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (reduceMotion) return;
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const el = e.target as HTMLElement;
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const r = el.getBoundingClientRect();
+    e.preventDefault();
+    spawn(
+      r.left - rect.left + r.width / 2,
+      r.top - rect.top + r.height / 2,
+      Math.max(r.width, r.height) * 1.6
+    );
+  };
+
+  const remove = (id: number) =>
+    setRipples((prev) => prev.filter((r) => r.id !== id));
+
+  return (
+    <div
+      ref={containerRef}
+      className={\`relative overflow-hidden \${className}\`}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerLeave={() => {
+        if (chargeRef.current) chargeRef.current.style.opacity = "0";
+      }}
+      onKeyDown={handleKeyDown}
+    >
+      <style>{\`
+        @keyframes rippleOut {
+          from { transform: translate(-50%, -50%) scale(0); opacity: 0.8; }
+          to   { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+        }
+        @keyframes rippleEcho {
+          0%   { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+          25%  { opacity: 0.5; }
+          100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+        }
+      \`}</style>
+
+      {children}
+
+      {/* Charging ring while the pointer is held down */}
+      <div
+        ref={chargeRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 z-40 w-16 h-16 rounded-full border-2 opacity-0"
+        style={{
+          borderColor: color,
+          transition: "transform 1s cubic-bezier(0.4, 0, 0.6, 1), opacity 0.25s ease",
+        }}
+      />
+
+      {/* Concurrent ripples — each cleans itself up when its animation ends */}
+      {ripples.map((r) => (
+        <div
+          key={r.id}
+          aria-hidden="true"
+          className="pointer-events-none absolute z-40"
+          style={{ left: r.x, top: r.y }}
+        >
+          {/* main ring */}
+          <span
+            className="absolute rounded-full border-2"
+            style={{
+              width: r.size,
+              height: r.size,
+              borderColor: color,
+              animation: "rippleOut 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards",
+            }}
+            onAnimationEnd={() => remove(r.id)}
+          />
+          {/* echo ring, slightly delayed and thinner */}
+          <span
+            className="absolute rounded-full border"
+            style={{
+              width: r.size * 1.35,
+              height: r.size * 1.35,
+              borderColor: color,
+              animation:
+                "rippleEcho 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards",
+            }}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}`,
+      },
+      {
+        name: "index.ts",
+        language: "typescript",
+        content: `export { ClickRippleCursor } from './ClickRippleCursor'`,
+      },
+    ],
+    prompt: `Create a click ripple cursor component in React — clicking creates an
+expanding ripple that quickly disappears:
+
+Core Effect:
+- Clicking anywhere spawns an expanding ring that scales from 0 to full
+  size while fading out (0.7s, cubic-bezier(0.22, 1, 0.36, 1))
+- Each ripple also fires a second ECHO ring: thinner, 1.35x larger, and
+  delayed by 0.08s so the wave feels layered rather than flat
+- Rapid clicking stacks UNLIMITED concurrent ripples — they never cancel
+  each other
+
+The Charge Mechanic (the twist):
+- Pressing and HOLDING shows a charging ring under the cursor that grows
+  over ~1s (transform transition, with a forced reflow after setting the
+  initial small scale so the transition actually runs)
+- On release, the wave size is computed from the hold duration:
+  size = min(140 + heldMs * 0.45, 460)
+  — a quick tap gives a small ripple, a 1s hold gives a 3x bigger wave
+- The charge ring fades out on release or if the pointer leaves
+
+Self-Cleaning State (no timers):
+- Ripples live in React state as {id, x, y, size} objects
+- Each ripple's main ring has onAnimationEnd that filters itself out of
+  state — no setTimeout bookkeeping, no leaks, no manual cleanup
+- A monotonically increasing ref provides unique ids
+
+Input Support:
+- Pointer Events (onPointerDown/Up) so mouse, touch AND pen all work
+- Keyboard: pressing Enter or Space while an element inside is focused
+  spawns a ripple from that element's CENTER, sized to the element
+  (max dimension * 1.6) — keyboard users get real click feedback
+- Fully disabled under prefers-reduced-motion
+
+Accessibility:
+- All ripple layers are aria-hidden and pointer-events-none — they never
+  block the clicks that created them
+- Wrapped content (buttons, links) keeps full semantics and focus styles
+- The native cursor stays visible; this augments clicks, not the pointer
+
+Component API:
+- children: the area content
+- color (default indigo): ring color
+- className: area sizing/styling
+
+TypeScript, Tailwind CSS, zero dependencies.`,
+    codeLink: "https://github.com/mun7594/muntasir.lofistack.portfolio",
+    liveLink: "https://muntasir-lofistack-portfolio.vercel.app/components/click-ripple-cursor",
+    accessibility:
+      "Keyboard users get real click feedback: pressing Enter or Space on any focused element inside fires a ripple from that element's center, sized to the element. All ripple layers are aria-hidden and pointer-events-none so they never block the very clicks that spawn them, and wrapped buttons keep full semantics and focus rings. The effect is disabled entirely under prefers-reduced-motion, and the native cursor stays visible throughout.",
+    relatedProps: [
+      {
+        name: "children",
+        type: "ReactNode",
+        default: "required",
+        description: "Content of the ripple area",
+      },
+      {
+        name: "color",
+        type: "string",
+        default: '"#6366f1"',
+        description: "Ripple ring color (any CSS color)",
+      },
+      {
+        name: "className",
+        type: "string",
+        default: '""',
+        description: "Tailwind classes for the area",
+      },
+    ],
+    features: [
+      "Expanding ripple ring on every click",
+      "Delayed echo ring for a layered wave",
+      "Hold to charge — longer press, bigger wave",
+      "Visible charging ring while held",
+      "Unlimited concurrent ripples on rapid clicks",
+      "Self-cleaning via onAnimationEnd — no timers",
+      "Mouse, touch and pen via Pointer Events",
+      "Enter/Space ripples from the focused element",
+      "Ripples never block the clicks beneath them",
+      "Disabled under prefers-reduced-motion",
+      "Configurable ripple color",
+      "TypeScript support, zero dependencies",
+    ],
+  },
+  {
+    id: "34",
+    slug: "3d-object-cursor",
+    name: "3D Object Cursor",
+    type: "interaction",
+    description: "A real CSS 3D glass cube follows the cursor and tumbles with your movement",
+    longDescription:
+      "A genuine three-dimensional cursor: six translucent glass faces assembled into a real cube with transform-style preserve-3d under a 700px perspective, each face positioned by its own rotate + translateZ so the solid holds together as it spins. The physics are velocity-driven — the component lerps toward the pointer, and the leftover distance each frame doubles as velocity: horizontal motion tumbles the cube around Y, vertical motion around X, with friction bleeding the spin away and a slow idle rotation keeping it alive at rest. Faces use backdrop-blur, a translucent tint and an inset highlight for a frosted-glass look, with configurable color and size. The rAF loop starts on enter and stops on leave, everything is ref-driven with zero React re-renders, and the effect disables on touch and for reduced-motion users.",
+    thumbnail: "",
+    createdDate: "2026-11-13",
+    week: 8,
+    componentNumber: 29,
+    category: "Interaction",
+    tags: ["Interactive", "Custom Cursor", "3D", "CSS Transforms", "Glass", "Physics"],
+    dependencies: "React 18+",
+    techStack: ["React", "TypeScript", "Tailwind CSS", "CSS 3D Transforms"],
+    files: [
+      {
+        name: "Object3DCursor.tsx",
+        language: "typescript",
+        content: `"use client";
+
+import { useEffect, useRef, useState, ReactNode } from "react";
+
+interface Object3DCursorProps {
+  children: ReactNode;
+  size?: number; // cube edge length in px
+  color?: string; // glass tint (rgba recommended)
+  className?: string;
+}
+
+const FACES = [
+  { t: (s: number) => \`translateZ(\${s / 2}px)\` }, // front
+  { t: (s: number) => \`rotateY(180deg) translateZ(\${s / 2}px)\` }, // back
+  { t: (s: number) => \`rotateY(90deg) translateZ(\${s / 2}px)\` }, // right
+  { t: (s: number) => \`rotateY(-90deg) translateZ(\${s / 2}px)\` }, // left
+  { t: (s: number) => \`rotateX(90deg) translateZ(\${s / 2}px)\` }, // top
+  { t: (s: number) => \`rotateX(-90deg) translateZ(\${s / 2}px)\` }, // bottom
+];
+
+export function Object3DCursor({
+  children,
+  size = 52,
+  color = "rgba(99, 102, 241, 0.35)",
+  className = "",
+}: Object3DCursorProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const cubeRef = useRef<HTMLDivElement>(null);
+  const targetRef = useRef({ x: 0, y: 0 });
+  const posRef = useRef({ x: 0, y: 0 });
+  const rotRef = useRef({ x: -18, y: 24 });
+  const spinRef = useRef({ x: 0, y: 0 });
+  const rafRef = useRef(0);
+  const runningRef = useRef(false);
+  const [enabled, setEnabled] = useState(false);
+
+  useEffect(() => {
+    setEnabled(
+      window.matchMedia("(pointer: fine)").matches &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+    return () => cancelAnimationFrame(rafRef.current);
+  }, []);
+
+  const loop = () => {
+    const wrap = wrapRef.current;
+    const cube = cubeRef.current;
+    if (!wrap || !cube) return;
+
+    const pos = posRef.current;
+    const target = targetRef.current;
+
+    // Follow with lag; the leftover distance IS the velocity that spins it
+    const dx = target.x - pos.x;
+    const dy = target.y - pos.y;
+    pos.x += dx * 0.16;
+    pos.y += dy * 0.16;
+
+    // Horizontal motion tumbles around Y, vertical around X
+    const spin = spinRef.current;
+    spin.y += dx * 0.09;
+    spin.x -= dy * 0.09;
+    spin.x *= 0.92; // friction
+    spin.y *= 0.92;
+
+    const rot = rotRef.current;
+    rot.x += spin.x + 0.12; // + slow idle tumble
+    rot.y += spin.y + 0.2;
+
+    wrap.style.transform = \`translate(\${pos.x}px, \${pos.y}px) translate(-50%, -50%)\`;
+    cube.style.transform = \`rotateX(\${rot.x}deg) rotateY(\${rot.y}deg)\`;
+
+    rafRef.current = requestAnimationFrame(loop);
+  };
+
+  const local = (e: React.MouseEvent) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return { x: 0, y: 0 };
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  };
+
+  const handleMouseEnter = (e: React.MouseEvent) => {
+    const { x, y } = local(e);
+    targetRef.current = { x, y };
+    posRef.current = { x, y }; // teleport so it never flies in from a corner
+    if (wrapRef.current) wrapRef.current.style.opacity = "1";
+    if (!runningRef.current) {
+      runningRef.current = true;
+      rafRef.current = requestAnimationFrame(loop);
+    }
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    targetRef.current = local(e);
+  };
+
+  const handleMouseLeave = () => {
+    runningRef.current = false;
+    cancelAnimationFrame(rafRef.current);
+    if (wrapRef.current) wrapRef.current.style.opacity = "0";
+  };
+
+  if (!enabled) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className={\`relative overflow-hidden cursor-none [&_*]:cursor-none \${className}\`}
+      style={{ perspective: 700 }}
+      onMouseEnter={handleMouseEnter}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+    >
+      {children}
+
+      <div
+        ref={wrapRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 z-40 opacity-0"
+        style={{
+          width: size,
+          height: size,
+          transition: "opacity 0.25s ease",
+          transformStyle: "preserve-3d",
+        }}
+      >
+        <div
+          ref={cubeRef}
+          className="relative w-full h-full"
+          style={{ transformStyle: "preserve-3d" }}
+        >
+          {FACES.map((face, i) => (
+            <div
+              key={i}
+              className="absolute inset-0 border border-white/50 rounded-sm backdrop-blur-[2px]"
+              style={{
+                background: color,
+                transform: face.t(size),
+                boxShadow: "inset 0 0 18px rgba(255,255,255,0.35)",
+              }}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}`,
+      },
+      {
+        name: "index.ts",
+        language: "typescript",
+        content: `export { Object3DCursor } from './Object3DCursor'`,
+      },
+    ],
+    prompt: `Create a 3D object cursor component in React — a small glass cube follows
+the cursor and reacts to movement with rotation and perspective:
+
+The 3D Solid (real CSS 3D, not a fake):
+- Build an actual cube from SIX face divs inside a wrapper with
+  transform-style: preserve-3d, under a container with perspective: 700px
+- Each face is positioned by its own transform:
+  front  translateZ(size/2)
+  back   rotateY(180deg) translateZ(size/2)
+  right  rotateY(90deg)  translateZ(size/2)
+  left   rotateY(-90deg) translateZ(size/2)
+  top    rotateX(90deg)  translateZ(size/2)
+  bottom rotateX(-90deg) translateZ(size/2)
+- Glass look per face: translucent rgba tint, white/50 border,
+  backdrop-blur, and an inset white box-shadow highlight
+
+Velocity-Driven Tumbling (the physics):
+- A requestAnimationFrame loop lerps the cube toward the pointer:
+  pos += (target - pos) * 0.16
+- The LEFTOVER distance each frame doubles as velocity — no separate
+  velocity tracking needed:
+    spin.y += dx * 0.09   (horizontal motion tumbles around Y)
+    spin.x -= dy * 0.09   (vertical motion tumbles around X)
+    spin *= 0.92          (friction bleeds the spin away)
+- Accumulated rotation plus a small constant keeps a slow IDLE tumble
+  going when the pointer is still:
+    rot.x += spin.x + 0.12
+    rot.y += spin.y + 0.2
+- Apply as rotateX(rot.x) rotateY(rot.y) on the cube, while the wrapper
+  handles the translate — separating position from rotation keeps both
+  transforms clean
+
+Performance & Polish:
+- The rAF loop starts on mouseenter and STOPS on mouseleave (no idle work),
+  cleaned up on unmount
+- Position, rotation and spin all live in refs — ZERO React re-renders
+- The cube teleports to the entry point so it never flies in from a corner
+- Fades in/out on enter/leave
+
+Device & Accessibility:
+- Enabled only with pointer: fine AND NOT prefers-reduced-motion
+- Cube is aria-hidden and pointer-events-none — purely decorative
+- Wrapped content keeps full semantics and interactivity
+
+Component API:
+- children: the area content
+- size (default 52): cube edge length in px
+- color: glass tint (rgba recommended)
+- className: area styling
+
+Demo should include color presets (indigo glass / amber glass / frosted).
+
+TypeScript, Tailwind CSS, zero dependencies.`,
+    codeLink: "https://github.com/mun7594/muntasir.lofistack.portfolio",
+    liveLink: "https://muntasir-lofistack-portfolio.vercel.app/components/3d-object-cursor",
+    accessibility:
+      "Purely decorative: the cube is aria-hidden and pointer-events-none, so it never intercepts clicks or reaches assistive technology, and wrapped content keeps full semantics and interactivity. The effect disables itself entirely for prefers-reduced-motion users and on touch devices, both of which get the untouched content with the system cursor.",
+    relatedProps: [
+      {
+        name: "children",
+        type: "ReactNode",
+        default: "required",
+        description: "Content of the tracking area",
+      },
+      {
+        name: "size",
+        type: "number",
+        default: "52",
+        description: "Cube edge length in pixels",
+      },
+      {
+        name: "color",
+        type: "string",
+        default: '"rgba(99, 102, 241, 0.35)"',
+        description: "Glass tint for the cube faces (rgba recommended)",
+      },
+      {
+        name: "className",
+        type: "string",
+        default: '""',
+        description: "Tailwind classes for the area",
+      },
+    ],
+    features: [
+      "A real CSS 3D cube — six faces, preserve-3d",
+      "700px perspective for true depth",
+      "Frosted glass faces with backdrop-blur",
+      "Velocity-driven tumbling on both axes",
+      "Friction bleeds the spin away naturally",
+      "Slow idle rotation when the pointer rests",
+      "Position and rotation separated for clean transforms",
+      "rAF loop sleeps when the cursor leaves",
+      "Zero React re-renders (ref-driven)",
+      "Teleports on entry — never flies in from a corner",
+      "Configurable size and glass tint",
+      "TypeScript support, zero dependencies",
+    ],
+  },
+  {
+    id: "35",
+    slug: "squishy-cursor",
+    name: "Squishy Cursor",
+    type: "interaction",
+    description: "A soft cursor that squashes flat on click and wobbles back with jelly physics",
+    longDescription:
+      "Click deformation with real jelly physics: holding the pointer down squashes the cursor flat (1.45x wide, 0.55x tall) like a gel ball under a thumb, and releasing does not simply snap it back — it runs a damped sine oscillation, overshooting tall-and-thin, then wide-and-short, with the amplitude decaying exponentially until it settles after about 0.9 seconds. Inset light and shadow highlights give the blob a soft three-dimensional surface. The render loop is demand-driven: idle movement writes a single transform directly with no loop running at all, and requestAnimationFrame only spins up while a squash or wobble is actually in progress, stopping itself the moment the oscillation finishes. Everything runs through refs with zero React re-renders, and the effect disables on touch and for reduced-motion users.",
+    thumbnail: "",
+    createdDate: "2026-11-13",
+    week: 8,
+    componentNumber: 30,
+    category: "Interaction",
+    tags: ["Interactive", "Custom Cursor", "Squash", "Jelly", "Click Feedback", "Physics"],
+    dependencies: "React 18+",
+    techStack: ["React", "TypeScript", "Tailwind CSS"],
+    files: [
+      {
+        name: "SquishyCursor.tsx",
+        language: "typescript",
+        content: `"use client";
+
+import { useEffect, useRef, useState, ReactNode } from "react";
+
+interface SquishyCursorProps {
+  children: ReactNode;
+  size?: number; // resting diameter in px
+  color?: string;
+  className?: string;
+}
+
+export function SquishyCursor({
+  children,
+  size = 40,
+  color = "#6366f1",
+  className = "",
+}: SquishyCursorProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const blobRef = useRef<HTMLDivElement>(null);
+  const posRef = useRef({ x: 0, y: 0 });
+  const pressedRef = useRef(false);
+  const releaseAtRef = useRef(0);
+  const rafRef = useRef(0);
+  const runningRef = useRef(false);
+  const [enabled, setEnabled] = useState(false);
+
+  useEffect(() => {
+    setEnabled(
+      window.matchMedia("(pointer: fine)").matches &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+    return () => cancelAnimationFrame(rafRef.current);
+  }, []);
+
+  const render = () => {
+    const blob = blobRef.current;
+    if (!blob) return;
+    const { x, y } = posRef.current;
+    let sx = 1;
+    let sy = 1;
+
+    if (pressedRef.current) {
+      // Held down: squashed flat, like a gel ball under a thumb
+      sx = 1.45;
+      sy = 0.55;
+    } else if (releaseAtRef.current) {
+      // Released: damped oscillation — overshoots tall-thin, then
+      // wide-short, settling as the amplitude decays
+      const t = (performance.now() - releaseAtRef.current) / 1000;
+      const amp = 0.45 * Math.exp(-7 * t);
+      const wobble = amp * Math.sin(t * 34);
+      sx = 1 - wobble;
+      sy = 1 + wobble;
+      if (t > 0.9) {
+        releaseAtRef.current = 0;
+        sx = 1;
+        sy = 1;
+      }
+    }
+
+    blob.style.transform = \`translate(\${x}px, \${y}px) translate(-50%, -50%) scale(\${sx}, \${sy})\`;
+
+    // Keep ticking only while there is something to animate
+    if (pressedRef.current || releaseAtRef.current) {
+      rafRef.current = requestAnimationFrame(render);
+    } else {
+      runningRef.current = false;
+    }
+  };
+
+  const ensureLoop = () => {
+    if (!runningRef.current) {
+      runningRef.current = true;
+      rafRef.current = requestAnimationFrame(render);
+    }
+  };
+
+  const local = (e: React.MouseEvent) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return { x: 0, y: 0 };
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    posRef.current = local(e);
+    if (blobRef.current) blobRef.current.style.opacity = "1";
+    // Idle movement needs no loop — one direct write is enough
+    if (!runningRef.current) render();
+  };
+
+  const handleMouseDown = () => {
+    pressedRef.current = true;
+    releaseAtRef.current = 0;
+    ensureLoop();
+  };
+
+  const handleMouseUp = () => {
+    if (!pressedRef.current) return;
+    pressedRef.current = false;
+    releaseAtRef.current = performance.now();
+    ensureLoop();
+  };
+
+  const handleMouseLeave = () => {
+    pressedRef.current = false;
+    releaseAtRef.current = 0;
+    if (blobRef.current) blobRef.current.style.opacity = "0";
+  };
+
+  if (!enabled) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className={\`relative overflow-hidden cursor-none [&_*]:cursor-none \${className}\`}
+      onMouseMove={handleMouseMove}
+      onMouseDown={handleMouseDown}
+      onMouseUp={handleMouseUp}
+      onMouseLeave={handleMouseLeave}
+    >
+      {children}
+
+      <div
+        ref={blobRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 z-40 rounded-full opacity-0"
+        style={{
+          width: size,
+          height: size,
+          backgroundColor: color,
+          boxShadow: \`inset 0 -4px 10px rgba(0,0,0,0.18), inset 0 4px 10px rgba(255,255,255,0.35)\`,
+          transition: "opacity 0.2s ease",
+        }}
+      />
+    </div>
+  );
+}`,
+      },
+      {
+        name: "index.ts",
+        language: "typescript",
+        content: `export { SquishyCursor } from './SquishyCursor'`,
+      },
+    ],
+    prompt: `Create a squishy cursor component in React — the cursor deforms and
+compresses on click, like a soft object being pressed:
+
+Core Effect:
+- A soft round blob replaces the cursor, with inset light/shadow
+  highlights so it reads as a three-dimensional gel ball
+- HOLDING the pointer down squashes it flat: scale(1.45, 0.55) — wide and
+  short, like a thumb pressing a gel ball
+- RELEASING does not just snap back: it oscillates with decaying jelly
+  physics, overshooting tall-and-thin, then wide-and-short, settling
+  after ~0.9s
+
+The Jelly Release (damped oscillation):
+- On release, record the timestamp; each frame compute elapsed t and:
+    amplitude = 0.45 * exp(-7 * t)     // exponential decay
+    wobble    = amplitude * sin(t * 34) // oscillation
+    scaleX = 1 - wobble
+    scaleY = 1 + wobble                // inverse, so volume looks preserved
+- When t exceeds 0.9s, clamp to scale(1, 1) and stop
+- This is a real damped sine wave, not a CSS bounce easing — the blob
+  genuinely wobbles multiple times with shrinking amplitude
+
+Demand-Driven Rendering (performance detail):
+- Idle cursor movement needs NO animation loop at all — it writes a
+  single transform directly on mousemove
+- requestAnimationFrame only spins up while a squash is held or a wobble
+  is in progress, and the loop STOPS ITSELF the moment the oscillation
+  finishes (checks the pressed/release flags each frame)
+- Position, pressed state and release timestamp all live in refs —
+  ZERO React re-renders
+
+Device & Accessibility:
+- Enabled only with pointer: fine AND NOT prefers-reduced-motion
+- The blob is aria-hidden and pointer-events-none — purely decorative,
+  never blocking the clicks that squash it
+- Wrapped content keeps full semantics and interactivity
+- cursor-none on the area and descendants for immersion
+
+Component API:
+- children: the area content
+- size (default 40): resting diameter in px
+- color (default indigo): blob color
+- className: area styling
+
+TypeScript, Tailwind CSS, zero dependencies.`,
+    codeLink: "https://github.com/mun7594/muntasir.lofistack.portfolio",
+    liveLink: "https://muntasir-lofistack-portfolio.vercel.app/components/squishy-cursor",
+    accessibility:
+      "Purely decorative: the blob is aria-hidden and pointer-events-none, so it never blocks the very clicks that squash it, and wrapped content keeps full semantics and interactivity. The effect disables itself entirely for prefers-reduced-motion users and on touch devices, both of which get the untouched content with the system cursor.",
+    relatedProps: [
+      {
+        name: "children",
+        type: "ReactNode",
+        default: "required",
+        description: "Content of the squish area",
+      },
+      {
+        name: "size",
+        type: "number",
+        default: "40",
+        description: "Resting blob diameter in pixels",
+      },
+      {
+        name: "color",
+        type: "string",
+        default: '"#6366f1"',
+        description: "Blob color (any CSS color)",
+      },
+      {
+        name: "className",
+        type: "string",
+        default: '""',
+        description: "Tailwind classes for the area",
+      },
+    ],
+    features: [
+      "Squashes flat while the pointer is held down",
+      "Jelly wobble on release — a real damped sine wave",
+      "Amplitude decays exponentially over ~0.9s",
+      "Inverse X/Y scaling preserves apparent volume",
+      "Inset highlights give a soft 3D gel surface",
+      "Demand-driven rAF — no loop while idle",
+      "Loop stops itself when the wobble settles",
+      "Zero React re-renders (ref-driven)",
+      "Never blocks the clicks that squash it",
+      "Disabled on touch and for reduced motion",
+      "Configurable size and color",
+      "TypeScript support, zero dependencies",
+    ],
+  },
 ];
 
 // Helper to get latest components (for homepage)
